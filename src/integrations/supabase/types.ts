@@ -25,6 +25,7 @@ export type Database = {
           salon_id: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           actif?: boolean
           created_at?: string
@@ -71,6 +72,7 @@ export type Database = {
           titre: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           categorie_metier?:
             | Database["public"]["Enums"]["categorie_salon"]
@@ -115,6 +117,7 @@ export type Database = {
           updated_at: string
           visible: boolean
         }
+        ComputedFields: never
         Insert: {
           client_nom?: string | null
           commentaire?: string | null
@@ -164,6 +167,7 @@ export type Database = {
           telephone: string
           ville: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -192,6 +196,7 @@ export type Database = {
           ordre: number
           salon_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -222,6 +227,7 @@ export type Database = {
           id: string
           salon_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -252,6 +258,7 @@ export type Database = {
           salon_id: string
           telephone: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -289,6 +296,7 @@ export type Database = {
           titulaire_compte: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bic: string
           created_at?: string
@@ -336,6 +344,7 @@ export type Database = {
           voit_ca_global: boolean
           voit_clients: boolean
         }
+        ComputedFields: never
         Insert: {
           actif?: boolean
           couleur?: string
@@ -392,18 +401,19 @@ export type Database = {
           created_at: string
           employe_id: string | null
           id: string
-          lignes: Json
+          lignes: NonNullable<Json>
           montant: number
           moyen: Database["public"]["Enums"]["moyen_paiement"]
           rdv_id: string | null
           salon_id: string
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           created_at?: string
           employe_id?: string | null
           id?: string
-          lignes?: Json
+          lignes?: NonNullable<Json>
           montant: number
           moyen: Database["public"]["Enums"]["moyen_paiement"]
           rdv_id?: string | null
@@ -414,7 +424,7 @@ export type Database = {
           created_at?: string
           employe_id?: string | null
           id?: string
-          lignes?: Json
+          lignes?: NonNullable<Json>
           montant?: number
           moyen?: Database["public"]["Enums"]["moyen_paiement"]
           rdv_id?: string | null
@@ -461,6 +471,7 @@ export type Database = {
           salon_id: string
           travaille: boolean
         }
+        ComputedFields: never
         Insert: {
           debut?: string
           employe_id: string
@@ -505,6 +516,7 @@ export type Database = {
           ouverture: string
           salon_id: string
         }
+        ComputedFields: never
         Insert: {
           ferme?: boolean
           fermeture?: string
@@ -540,6 +552,7 @@ export type Database = {
           moderation_avis: boolean
           salon_id: string
         }
+        ComputedFields: never
         Insert: {
           acompte_actif?: boolean
           acompte_type?: Database["public"]["Enums"]["type_acompte"]
@@ -575,6 +588,7 @@ export type Database = {
           salon_id: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           attribution?: string | null
           created_at?: string
@@ -614,6 +628,7 @@ export type Database = {
           prix: number
           salon_id: string
         }
+        ComputedFields: never
         Insert: {
           actif?: boolean
           categorie_id?: string | null
@@ -664,6 +679,7 @@ export type Database = {
           nom: string
           prenom: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           created_at?: string
@@ -701,6 +717,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -744,6 +761,7 @@ export type Database = {
           salon_id: string
           statut: Database["public"]["Enums"]["statut_rdv"]
         }
+        ComputedFields: never
         Insert: {
           acompte?: number
           annulation_token?: string
@@ -829,6 +847,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           chemin_cible: string
           chemin_source: string
@@ -855,6 +874,7 @@ export type Database = {
           statut: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date_virement?: string | null
@@ -920,6 +940,7 @@ export type Database = {
           updated_at: string
           ville: string | null
         }
+        ComputedFields: never
         Insert: {
           abonnement_actif?: boolean
           adresse?: string | null
@@ -1000,6 +1021,7 @@ export type Database = {
           stripe_subscription_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           created_at?: string
@@ -1041,6 +1063,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -1068,7 +1091,7 @@ export type Database = {
           employe_id: string
         }[]
       }
-      reclamer_invitation: { Args: never; Returns: string }
+      reclamer_invitation: { Args: Record<PropertyKey, never>; Returns: string }
       slugifier: { Args: { p_texte: string }; Returns: string }
       unaccent_immutable: { Args: { p_texte: string }; Returns: string }
     }
