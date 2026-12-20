@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
 import logo from "@/assets/logo-light.png";
 
 export const Route = createFileRoute("/auth")({
@@ -38,6 +39,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [chargement, setChargement] = useState(false);
+  const [mdpVisible, setMdpVisible] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -56,10 +58,16 @@ function AuthPage() {
     try {
       if (mode === "connexion") {
         const { error } = await supabase.auth.signInWithPassword({
-          email,
+          email: email.trim().toLowerCase(),
           password: motDePasse,
         });
-        if (error) throw error;
+        if (error) {
+          if (error.message === "Invalid login credentials")
+            throw new Error(
+              "E-mail ou mot de passe incorrect. Affichez le mot de passe pour vérifier la saisie.",
+            );
+          throw error;
+        }
         navigate(
           reprise
             ? { to: "/bienvenue", search: { reprise }, replace: true }
@@ -114,15 +122,29 @@ function AuthPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="mdp">Mot de passe</Label>
-              <Input
-                id="mdp"
-                type="password"
-                required
-                minLength={6}
-                autoComplete={mode === "connexion" ? "current-password" : "new-password"}
-                value={motDePasse}
-                onChange={(e) => setMotDePasse(e.target.value)}
-              />
+              <div className="relative">
+                <Input
+                  id="mdp"
+                  type={mdpVisible ? "text" : "password"}
+                  required
+                  minLength={6}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="pr-11"
+                  autoComplete={mode === "connexion" ? "current-password" : "new-password"}
+                  value={motDePasse}
+                  onChange={(e) => setMotDePasse(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setMdpVisible((v) => !v)}
+                  aria-label={mdpVisible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground"
+                >
+                  {mdpVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
             <Button type="submit" className="w-full" disabled={chargement}>
               {mode === "connexion" ? "Se connecter" : "Créer mon compte"}
