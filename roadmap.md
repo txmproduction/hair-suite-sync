@@ -26,3 +26,9 @@ Abandonné sur demande : réglage « voit_prestations » (prestations actives to
 - [x] Recherche par nom + ville/coordonnées renseignées à la création et à la modification
 - [x] Corriger les salons déjà créés (ville, code postal, position)
 - [x] Vérifications au format iPhone
+
+# Relecture complémentaire
+
+- [x] Ne pas confondre un numéro rural à quatre chiffres avec un code postal suisse
+- [x] Filtrer les prestations directement en base sans limite intermédiaire de 150 salons
+- [x] Vérifier les tests et la recherche publique après ces corrections

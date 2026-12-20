@@ -16,6 +16,9 @@ export function extraireVilleCodePostal(
 ): { codePostal: string; ville: string } | null {
   const m = /(?:^|[\s,])(\d{5}|\d{4})\s+([^\d,]{2,60})\s*$/.exec((adresse ?? "").trim());
   if (!m?.[1] || !m[2]) return null;
+  // Un numéro rural (« 1450 route de Thonon ») n'est pas un code postal suisse.
+  // Les codes suisses à quatre chiffres doivent suivre une virgule explicite.
+  if (m[1].length === 4 && !/,\s*\d{4}\s/.test((adresse ?? "").trim())) return null;
   return { codePostal: m[1], ville: m[2].trim() };
 }
 

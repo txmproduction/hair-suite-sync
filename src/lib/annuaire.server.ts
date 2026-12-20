@@ -109,10 +109,10 @@ export type FiltresRecherche = {
 };
 
 export async function rechercherSalons(f: FiltresRecherche): Promise<SalonCarte[]> {
+  const terme = f.q?.trim() ?? "";
   let requete = supabaseAdmin
     .from("salons")
-    .select(COLONNES)
-    .or(FILTRE_VISIBLE)
+    .select(`${COLONNES},prestations(nom)`)
     .not("slug", "is", null);
 
   if (f.categorie) requete = requete.eq("categorie", f.categorie as CategorieSalon);
@@ -121,25 +121,20 @@ export async function rechercherSalons(f: FiltresRecherche): Promise<SalonCarte[
 
   // Le nom est filtré directement en base : la liste complète dépasse la taille
   // maximale d'une réponse, un salon récent (sans note) n'y figurait donc jamais.
-  const terme = f.q?.trim() ?? "";
-  let idsPresta = new Set<string>();
   let catsPresta = new Set<string>();
   if (terme) {
     const { motifRecherche } = await import("./adresse");
     const motif = motifRecherche(terme);
-    const { data: presta } = await supabaseAdmin
-      .from("prestations")
-      .select("salon_id")
-      .eq("actif", true)
-      .ilike("nom", motif.replaceAll("*", "%"))
-      .limit(1000);
-    idsPresta = new Set((presta ?? []).map((p) => p.salon_id));
+    // Relation gauche filtrée : « prestations.not.is.null » devient un EXISTS
+    // en base, sans tronquer une liste intermédiaire de salons à 150 identifiants.
+    requete = requete.eq("prestations.actif", true).ilike("prestations.nom", motif.replaceAll("*", "%"));
     const { categoriesPourPrestation } = await import("./catalogue-prestations");
     catsPresta = new Set(categoriesPourPrestation(terme.toLowerCase()));
-    const conditions = [`nom.ilike."${motif}"`, `description.ilike."${motif}"`];
+    const conditions = [`nom.ilike."${motif}"`, `description.ilike."${motif}"`, "prestations.not.is.null"];
     if (catsPresta.size) conditions.push(`categorie.in.(${[...catsPresta].join(",")})`);
-    if (idsPresta.size) conditions.push(`id.in.(${[...idsPresta].slice(0, 150).join(",")})`);
-    requete = requete.or(conditions.join(","));
+    requete = requete.or(`and(or(${FILTRE_VISIBLE}),or(${conditions.join(",")}))`);
+  } else {
+    requete = requete.or(FILTRE_VISIBLE).eq("prestations.actif", true);
   }
 
   // Salons inscrits d'abord (jamais coupés par la limite de réponse), puis les mieux notés.
@@ -156,7 +151,7 @@ export async function rechercherSalons(f: FiltresRecherche): Promise<SalonCarte[
       (s) =>
         correspond(s.nom, terme) ||
         correspond(s.description, terme) ||
-        idsPresta.has(s.id) ||
+        s.prestations.some((p) => correspond(p.nom, terme)) ||
         catsPresta.has(s.categorie as string),
     );
   }

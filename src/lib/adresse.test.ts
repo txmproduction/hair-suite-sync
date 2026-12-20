@@ -15,6 +15,11 @@ describe("adresse et recherche", () => {
     assert.equal(extraireVilleCodePostal("10 rue du moulin"), null);
   });
 
+  test("ne confond pas un numéro de rue rural avec un code postal", () => {
+    assert.equal(extraireVilleCodePostal("1450 route de Thonon"), null);
+    assert.equal(extraireVilleCodePostal("1450 chemin des Peupliers"), null);
+  });
+
   test("un nom de salon se retrouve sans accents ni majuscules", () => {
     assert.equal(correspond("Corps en lumière ", "corps en lumiere"), true);
     assert.equal(correspond("Corps en lumière", "LUMIÈRE"), true);
