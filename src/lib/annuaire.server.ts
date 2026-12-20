@@ -119,28 +119,47 @@ export async function rechercherSalons(f: FiltresRecherche): Promise<SalonCarte[
   if (f.ville) requete = requete.ilike("ville", `%${f.ville}%`);
   if (f.noteMin) requete = requete.gte("note_moyenne", f.noteMin);
 
-  const { data } = await requete.order("note_moyenne", { ascending: false, nullsFirst: false });
-  let lignes = data ?? [];
-
-  if (f.q) {
-    const terme = f.q.trim().toLowerCase();
+  // Le nom est filtré directement en base : la liste complète dépasse la taille
+  // maximale d'une réponse, un salon récent (sans note) n'y figurait donc jamais.
+  const terme = f.q?.trim() ?? "";
+  let idsPresta = new Set<string>();
+  let catsPresta = new Set<string>();
+  if (terme) {
+    const { motifRecherche } = await import("./adresse");
+    const motif = motifRecherche(terme);
     const { data: presta } = await supabaseAdmin
       .from("prestations")
-      .select("salon_id, nom")
+      .select("salon_id")
       .eq("actif", true)
-      .ilike("nom", `%${terme}%`);
-    const idsPresta = new Set((presta ?? []).map((p) => p.salon_id));
+      .ilike("nom", motif.replaceAll("*", "%"))
+      .limit(1000);
+    idsPresta = new Set((presta ?? []).map((p) => p.salon_id));
     const { categoriesPourPrestation } = await import("./catalogue-prestations");
-    const catsPresta = new Set(categoriesPourPrestation(terme));
+    catsPresta = new Set(categoriesPourPrestation(terme.toLowerCase()));
+    const conditions = [`nom.ilike."${motif}"`, `description.ilike."${motif}"`];
+    if (catsPresta.size) conditions.push(`categorie.in.(${[...catsPresta].join(",")})`);
+    if (idsPresta.size) conditions.push(`id.in.(${[...idsPresta].slice(0, 150).join(",")})`);
+    requete = requete.or(conditions.join(","));
+  }
+
+  // Salons inscrits d'abord (jamais coupés par la limite de réponse), puis les mieux notés.
+  const { data } = await requete
+    .order("statut", { ascending: true })
+    .order("note_moyenne", { ascending: false, nullsFirst: false })
+    .order("nb_avis_google", { ascending: false, nullsFirst: false })
+    .order("id");
+  let lignes = data ?? [];
+
+  if (terme) {
+    const { correspond } = await import("./adresse");
     lignes = lignes.filter(
       (s) =>
-        s.nom.toLowerCase().includes(terme) ||
-        (s.description ?? "").toLowerCase().includes(terme) ||
+        correspond(s.nom, terme) ||
+        correspond(s.description, terme) ||
         idsPresta.has(s.id) ||
         catsPresta.has(s.categorie as string),
     );
   }
-
 
   const prixMin = await prixMinParSalon(lignes.map((s) => s.id));
   const cartes = lignes.map((s) => versCarte(s as LigneSalon, prixMin));

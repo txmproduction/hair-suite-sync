@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import logo from "@/assets/logo-light.png";
+import { BandeauEspacePro } from "@/components/BandeauEspacePro";
 import { ArrowLeft, Check, Clock, MapPin, Phone, Plus, User } from "lucide-react";
 
 import { PaiementAcompte } from "@/components/PaiementAcompte";
@@ -53,8 +54,10 @@ function Cadre({ children, nom, adresse, telephone }: {
   adresse?: string | null;
   telephone?: string | null;
 }) {
+  const { slug } = Route.useParams();
   return (
     <div className="min-h-screen bg-background">
+      <BandeauEspacePro slug={slug} />
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-4 py-4">
           <img src={logo} alt="HairTrack" className="h-7 w-auto" />

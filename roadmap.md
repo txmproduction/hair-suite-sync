@@ -17,3 +17,12 @@ Abandonné sur demande : réglage « voit_prestations » (prestations actives to
 - [x] Passer l'actualisation des abonnés à 60 secondes.
 - [x] Remplacer le transfert des photos par des liens signés réutilisés, sans changer la base ni rendre le stockage public.
 - [x] Vérifier les photos, les restrictions de chemin et les tests de cache ; rapporter les limites des économies estimées.
+
+# Chantier PWA iPhone : fiche client agenda, photos, « voir ma page », recherche — terminé (non testé sur un vrai iPhone)
+
+- [x] Fiche client (coordonnées, historique, notes) ouverte depuis un rendez-vous de l'agenda
+- [x] Bandeau « Retour à mon espace » sur la page publique du salon, sans nouvel onglet
+- [x] Gestion des photos du salon (ajout, suppression, ordre, couverture)
+- [x] Recherche par nom + ville/coordonnées renseignées à la création et à la modification
+- [x] Corriger les salons déjà créés (ville, code postal, position)
+- [x] Vérifications au format iPhone

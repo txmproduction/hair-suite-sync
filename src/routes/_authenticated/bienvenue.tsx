@@ -12,6 +12,7 @@ import { reclamerInvitationFn } from "@/lib/invitation.functions";
 import { infosRepriseFn } from "@/lib/annuaire.functions";
 import { reprendreFicheFn } from "@/lib/reprise.functions";
 import { notifierNouveauSalonFn } from "@/lib/push.functions";
+import { localiserMonSalonFn } from "@/lib/salon.functions";
 import { useQuery } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/bienvenue")({
@@ -73,6 +74,7 @@ function Bienvenue() {
         await reprendreFicheFn({
           data: { slug: reprise, nomSalon, adresse, telephone, nomGerant },
         });
+        await localiserMonSalonFn().catch(() => undefined);
         await queryClient.invalidateQueries();
         toast.success("Fiche reprise, bienvenue !");
         navigate({ to: "/admin", replace: true });
@@ -85,9 +87,9 @@ function Bienvenue() {
       const { data: salon, error } = await supabase
         .from("salons")
         .insert({
-          nom: nomSalon,
-          adresse,
-          telephone,
+          nom: nomSalon.trim(),
+          adresse: adresse.trim(),
+          telephone: telephone.trim(),
           gerant_user_id: user.id,
         })
         .select()
@@ -113,6 +115,8 @@ function Bienvenue() {
         })),
       );
 
+      // Ville, code postal et position : le salon est trouvable dès sa création.
+      await localiserMonSalonFn().catch(() => undefined);
       await notifierNouveauSalonFn({ data: { salonId: salon.id } }).catch(() => undefined);
 
       await queryClient.invalidateQueries();
@@ -151,7 +155,16 @@ function Bienvenue() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="adresse">Adresse</Label>
-              <Input id="adresse" value={adresse} onChange={(e) => setAdresse(e.target.value)} />
+              <Input
+                id="adresse"
+                required
+                placeholder="N°, rue, code postal et ville"
+                value={adresse}
+                onChange={(e) => setAdresse(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Le code postal et la ville permettent à vos clients de vous trouver.
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="tel">Téléphone</Label>

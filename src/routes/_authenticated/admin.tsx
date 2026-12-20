@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,6 +39,9 @@ import {
 import { useDialogAbonnement } from "@/components/DialogAbonnement";
 import { etatDroitsFn } from "@/lib/droits.functions";
 import { Lock } from "lucide-react";
+import { GestionPhotos } from "@/components/GestionPhotos";
+import { localiserMonSalonFn } from "@/lib/salon.functions";
+import { CATEGORIES, type CategorieSalon } from "@/lib/categories";
 
 /** Droits d'abonnement du salon (limites de l'essai gratuit). */
 function useDroits() {
@@ -105,26 +108,39 @@ function OngletSalon() {
   const [nom, setNom] = useState("");
   const [adresse, setAdresse] = useState("");
   const [telephone, setTelephone] = useState("");
+  const [categorie, setCategorie] = useState<CategorieSalon>("coiffeur");
+  const localiser = useServerFn(localiserMonSalonFn);
 
   useEffect(() => {
     if (salon) {
       setNom(salon.nom);
       setAdresse(salon.adresse ?? "");
       setTelephone(salon.telephone ?? "");
+      setCategorie(salon.categorie);
     }
   }, [salon]);
 
   async function enregistrer() {
     if (!salonId) return;
+    if (!nom.trim()) {
+      toast.error("Indiquez le nom du salon.");
+      return;
+    }
     const { error } = await supabase
       .from("salons")
-      .update({ nom, adresse, telephone })
+      .update({ nom: nom.trim(), adresse: adresse.trim(), telephone: telephone.trim(), categorie })
       .eq("id", salonId);
     if (error) {
       toast.error(error.message);
       return;
     }
-    toast.success("Salon enregistré");
+    // Ville, code postal et position : nécessaires pour sortir dans la recherche.
+    const lieu = await localiser().catch(() => null);
+    if (lieu?.ok && lieu.ville) toast.success(`Salon enregistré — ${lieu.codePostal ?? ""} ${lieu.ville}`);
+    else
+      toast.warning(
+        "Salon enregistré, mais la ville n'a pas été reconnue : ajoutez le code postal et la ville à la fin de l'adresse.",
+      );
     queryClient.invalidateQueries();
   }
 
@@ -145,14 +161,39 @@ function OngletSalon() {
     <div className="space-y-4">
       <div className="card-soft space-y-4 p-5">
         <h2 className="font-semibold">Informations</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="s-nom">Nom</Label>
             <Input id="s-nom" value={nom} onChange={(e) => setNom(e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="s-adr">Adresse</Label>
-            <Input id="s-adr" value={adresse} onChange={(e) => setAdresse(e.target.value)} />
+            <Input
+              id="s-adr"
+              value={adresse}
+              placeholder="N°, rue, code postal et ville"
+              onChange={(e) => setAdresse(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              {salon?.ville
+                ? `Référencé à ${salon.code_postal ?? ""} ${salon.ville}`
+                : "Ville non reconnue : terminez l'adresse par le code postal et la ville pour apparaître dans la recherche."}
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label>Métier</Label>
+            <Select value={categorie} onValueChange={(v) => setCategorie(v as CategorieSalon)}>
+              <SelectTrigger aria-label="Métier">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CATEGORIES.map((c) => (
+                  <SelectItem key={c.value} value={c.value}>
+                    {c.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="s-tel">Téléphone</Label>
@@ -161,6 +202,8 @@ function OngletSalon() {
         </div>
         <Button onClick={enregistrer}>Enregistrer</Button>
       </div>
+
+      {salonId && <GestionPhotos salonId={salonId} />}
 
       <div className="card-soft p-5">
         <h2 className="mb-3 font-semibold">Horaires d'ouverture</h2>
@@ -1372,9 +1415,9 @@ function SectionEnLigne() {
             <Copy className="mr-1 h-4 w-4" /> Copier
           </Button>
           <Button variant="outline" size="sm" asChild>
-            <a href={`/reserver/${slug}`} target="_blank" rel="noreferrer">
+            <Link to="/reserver/$slug" params={{ slug }}>
               Voir ma page
-            </a>
+            </Link>
           </Button>
         </div>
       )}

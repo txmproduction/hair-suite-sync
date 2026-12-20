@@ -16,7 +16,7 @@ export function EntetePublique({
       className={
         transparent
           ? "absolute inset-x-0 top-0 z-40 text-white"
-          : "sticky top-0 z-40 border-b border-border/70 bg-card/95 backdrop-blur"
+          : "sticky top-[var(--bandeau-pro,0px)] z-40 border-b border-border/70 bg-card/95 backdrop-blur"
       }
     >
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-4">

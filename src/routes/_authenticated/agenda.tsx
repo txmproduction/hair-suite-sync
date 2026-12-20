@@ -31,6 +31,15 @@ import {
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useDialogAbonnement } from "@/components/DialogAbonnement";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { FicheClientContenu } from "@/components/FicheClientContenu";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export const Route = createFileRoute("/_authenticated/agenda")({
   component: Agenda,
@@ -619,6 +628,7 @@ function DialogDetail({
   );
   const [encaisser, setEncaisser] = useState(false);
   const [moyen, setMoyen] = useState<MoyenPaiement>("cb");
+  const mobile = useIsMobile();
 
   const prix = Number(rdv.prestations?.prix ?? 0);
   const solde = Math.max(prix - Number(rdv.acompte ?? 0), 0);
@@ -675,20 +685,27 @@ function DialogDetail({
   const heuresAvant = (new Date(rdv.debut).getTime() - Date.now()) / 3600000;
 
   return (
-    <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{rdv.clients?.nom ?? "Rendez-vous"}</DialogTitle>
-          {rdv.proches && (
-            <p className="text-sm text-muted-foreground">
-              Rendez-vous pour {rdv.proches.prenom} {rdv.proches.nom}
-            </p>
-          )}
-        </DialogHeader>
+    <Sheet open onOpenChange={onClose}>
+      <SheetContent
+        side={mobile ? "bottom" : "right"}
+        className={
+          mobile
+            ? "h-dvh overflow-y-auto bg-background p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] [&>button]:top-[max(1rem,env(safe-area-inset-top))]"
+            : "w-full overflow-y-auto bg-background p-5 sm:max-w-lg"
+        }
+      >
+        <SheetHeader className="mb-4 pr-8 text-left">
+          <SheetTitle>{rdv.clients?.nom ?? "Rendez-vous"}</SheetTitle>
+          <SheetDescription>
+            {rdv.proches
+              ? `Rendez-vous pour ${rdv.proches.prenom} ${rdv.proches.nom}`
+              : "Rendez-vous et fiche client"}
+          </SheetDescription>
+        </SheetHeader>
 
 
         {encaisser ? (
-          <div className="space-y-4">
+          <div className="card-soft space-y-4 p-5">
             <div className="rounded-lg bg-secondary p-4 text-sm">
               <div className="flex justify-between">
                 <span>{rdv.prestations?.nom}</span>
@@ -725,7 +742,7 @@ function DialogDetail({
             </Button>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="card-soft space-y-4 p-5">
             <p className="text-sm text-muted-foreground">
               {heureFR(rdv.debut)} · {rdv.duree_min} min ·{" "}
               {rdv.clients?.telephone ?? "sans téléphone"}
@@ -802,7 +819,17 @@ function DialogDetail({
             </div>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+
+        {!encaisser && rdv.client_id && (
+          <div className="mt-4">
+            <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Fiche client</h3>
+            <FicheClientContenu clientId={rdv.client_id} notesEnPremier />
+          </div>
+        )}
+        <Button variant="outline" className="mt-4 h-12 w-full" onClick={onClose}>
+          Fermer
+        </Button>
+      </SheetContent>
+    </Sheet>
   );
 }

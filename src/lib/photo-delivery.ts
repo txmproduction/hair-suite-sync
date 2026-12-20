@@ -2,7 +2,7 @@
 export const PHOTO_SIGNED_TTL_SECONDS = 7 * 24 * 60 * 60;
 const REUSE_MS = 24 * 60 * 60 * 1000;
 const MAX_LINKS = 1000;
-const PHOTO_PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d{1,3}\.jpg$/i;
+const PHOTO_PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/\d{1,16}\.jpg$/i;
 
 type SignPhoto = (path: string, expiresIn: number) => Promise<string | null>;
 

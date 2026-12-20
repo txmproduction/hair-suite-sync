@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { MapPin, Phone, Clock, ExternalLink, CalendarOff, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { EntetePublique } from "@/components/annuaire/EntetePublique";
+import { BandeauEspacePro } from "@/components/BandeauEspacePro";
 import { PiedPublic } from "@/components/annuaire/PiedPublic";
 import { Etoiles, NoteSalon } from "@/components/annuaire/Etoiles";
 import { Button } from "@/components/ui/button";
@@ -299,6 +300,7 @@ function FicheSalonPage() {
 
   return (
     <div className="min-h-screen bg-background">
+      <BandeauEspacePro slug={salon.slug} />
       <EntetePublique />
 
       <GalerieHero
