@@ -64,6 +64,13 @@
       "when": 1798834858409,
       "tag": "0008_appliquer_migrations_en_attente",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798839767507,
+      "tag": "0009_limites_formules_essentiel_premium",
+      "breakpoints": true
     }
   ]
 }
