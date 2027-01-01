@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Bell, BellOff, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { essayerPushFn } from "@/lib/push.functions";
 import {
   activerNotifications,
   desactiverNotifications,
@@ -57,6 +58,19 @@ export function NotificationsReservations() {
       </div>
     );
 
+  async function essayer() {
+    setEnCours(true);
+    try {
+      const { envoyes } = await essayerPushFn();
+      if (envoyes) toast.success("Exemple envoyé. Il arrive dans quelques secondes.");
+      else toast.error("L'exemple n'est pas parti. Désactivez puis réactivez les notifications.");
+    } catch {
+      toast.error("L'exemple n'est pas parti. Vérifiez votre connexion.");
+    } finally {
+      setEnCours(false);
+    }
+  }
+
   return (
     <div className="space-y-3">
       {actives && (
@@ -64,15 +78,22 @@ export function NotificationsReservations() {
           <Check className="h-4 w-4 text-gold" /> Actives sur cet appareil
         </p>
       )}
-      <Button
-        type="button"
-        variant={actives ? "outline" : "default"}
-        disabled={enCours}
-        onClick={basculer}
-      >
-        {actives ? <BellOff className="mr-2 h-4 w-4" /> : <Bell className="mr-2 h-4 w-4" />}
-        {actives ? "Désactiver" : "Activer les notifications"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        {actives && (
+          <Button type="button" disabled={enCours} onClick={essayer}>
+            <Bell className="mr-2 h-4 w-4" /> Recevoir un exemple
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant={actives ? "outline" : "default"}
+          disabled={enCours}
+          onClick={basculer}
+        >
+          {actives ? <BellOff className="mr-2 h-4 w-4" /> : <Bell className="mr-2 h-4 w-4" />}
+          {actives ? "Désactiver" : "Activer les notifications"}
+        </Button>
+      </div>
     </div>
   );
 }

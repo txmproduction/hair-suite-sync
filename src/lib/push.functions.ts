@@ -30,7 +30,8 @@ export const enregistrerPushFn = createServerFn({ method: "POST" })
         auth: data.auth,
         user_agent: data.userAgent,
       },
-      { onConflict: "endpoint" },
+      // Un même téléphone peut servir à plusieurs comptes (salon et administration).
+      { onConflict: "endpoint,user_id" },
     );
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -42,17 +43,48 @@ export const supprimerPushFn = createServerFn({ method: "POST" })
     endpoint: String(data.endpoint ?? "").slice(0, 1000),
   }))
   .handler(async ({ data, context }) => {
-    await context.supabase.from("push_subscriptions").delete().eq("endpoint", data.endpoint);
-    return { ok: true };
+    const { error } = await context.supabase
+      .from("push_subscriptions")
+      .delete()
+      .eq("endpoint", data.endpoint)
+      .eq("user_id", context.userId);
+    if (error) throw new Error(error.message);
+    // Un autre compte reçoit peut-être encore ses alertes sur cet appareil.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { count, error: erreurLecture } = await supabaseAdmin
+      .from("push_subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("endpoint", data.endpoint);
+    return { encoreUtilise: !!erreurLecture || (count ?? 0) > 0 };
   });
 
-export const etatPushFn = createServerFn({ method: "GET" })
+/** Cet appareil est-il relié au compte actuellement connecté ? */
+export const etatPushFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { endpoint: string }) => ({
+    endpoint: String(data.endpoint ?? "").slice(0, 1000),
+  }))
+  .handler(async ({ data, context }) => {
+    const { count, error } = await context.supabase
+      .from("push_subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("endpoint", data.endpoint)
+      .eq("user_id", context.userId);
+    if (error) throw new Error(error.message);
+    return { actif: (count ?? 0) > 0 };
+  });
+
+/** Montre à la pro l'alerte qu'elle recevra, sur ses propres appareils. */
+export const essayerPushFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { count } = await context.supabase
-      .from("push_subscriptions")
-      .select("id", { count: "exact", head: true });
-    return { abonnements: count ?? 0 };
+    const { envoyerAuxComptes } = await import("./push.server");
+    const envoyes = await envoyerAuxComptes([context.userId], {
+      titre: "Exemple : nouveau rendez-vous",
+      corps: "Claire Martin · votre prestation · demain à 10:00",
+      url: "/agenda",
+    });
+    return { envoyes };
   });
 
 /** Notifie les super-admins de la création d'un nouveau salon. */
@@ -68,8 +100,8 @@ export const notifierNouveauSalonFn = createServerFn({ method: "POST" })
     if (!salon || salon.gerant_user_id !== context.userId) return { ok: false };
     const { notifierSuperAdmins } = await import("./push.server");
     await notifierSuperAdmins({
-      titre: "Nouveau salon référencé",
-      corps: `Nouveau salon référencé : ${salon.nom}`,
+      titre: "Admin : nouveau salon",
+      corps: `${salon.nom} vient de s'inscrire`,
       url: "/super-admin",
     });
     return { ok: true };

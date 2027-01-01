@@ -423,9 +423,11 @@ function FicheSalonPage() {
               <div className="mt-4 space-y-6">
                 {groupes.map((g) => (
                   <div key={g.nom}>
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                      {g.nom}
-                    </h3>
+                    {groupes.length > 1 && (
+                      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                        {g.nom}
+                      </h3>
+                    )}
                     <ul className="mt-2 divide-y divide-border">
                       {g.items.map((p) => (
                         <li key={p.id} className="flex items-center justify-between gap-4 py-2.5">

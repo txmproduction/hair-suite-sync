@@ -350,8 +350,8 @@ export async function creerReservationPublique(input: {
   if (nouveauClient) {
     const { notifierSuperAdmins } = await import("./push.server");
     await notifierSuperAdmins({
-      titre: "Nouveau client inscrit",
-      corps: `Nouveau client inscrit : ${input.nom.trim()} veut réserver chez ${contexte.salon.nom}`,
+      titre: "Admin : nouveau client inscrit",
+      corps: `${input.nom.trim()} réserve chez ${contexte.salon.nom}`,
       url: "/super-admin",
     });
   }

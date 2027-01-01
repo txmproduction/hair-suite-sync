@@ -1,4 +1,9 @@
-import { clePubliquePushFn, enregistrerPushFn, supprimerPushFn } from "@/lib/push.functions";
+import {
+  clePubliquePushFn,
+  enregistrerPushFn,
+  etatPushFn,
+  supprimerPushFn,
+} from "@/lib/push.functions";
 
 function versUint8Array(base64url: string): Uint8Array {
   const base64 = (base64url + "=".repeat((4 - (base64url.length % 4)) % 4))
@@ -66,15 +71,18 @@ export async function desactiverNotifications(): Promise<void> {
     const registration = await navigator.serviceWorker.getRegistration("/sw.js");
     const abonnement = await registration?.pushManager.getSubscription();
     if (!abonnement) return;
-    await supprimerPushFn({ data: { endpoint: abonnement.endpoint } });
-    await abonnement.unsubscribe();
+    const { encoreUtilise } = await supprimerPushFn({ data: { endpoint: abonnement.endpoint } });
+    if (!encoreUtilise) await abonnement.unsubscribe();
   } catch (erreur) {
     console.warn("[push] désactivation impossible", erreur);
   }
 }
 
+/** Vrai seulement si l'appareil est relié au compte connecté, pas à un autre compte. */
 export async function notificationsActives(): Promise<boolean> {
   if (!pushSupporte() || Notification.permission !== "granted") return false;
   const registration = await navigator.serviceWorker.getRegistration("/sw.js");
-  return !!(await registration?.pushManager.getSubscription());
+  const abonnement = await registration?.pushManager.getSubscription();
+  if (!abonnement) return false;
+  return (await etatPushFn({ data: { endpoint: abonnement.endpoint } })).actif;
 }

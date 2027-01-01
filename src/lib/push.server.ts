@@ -13,7 +13,8 @@ export async function envoyerAuxComptes(ids: string[], charge: ChargePush): Prom
 
   let envoyes = 0;
   await Promise.all(
-    (abonnements ?? []).map(async (a) => {
+    // Un appareil relié à deux des comptes ne sonne qu'une fois.
+    [...new Map((abonnements ?? []).map((a) => [a.endpoint, a])).values()].map(async (a) => {
       try {
         const statut = await envoyerPush(a, charge);
         if (statut === 404 || statut === 410) {

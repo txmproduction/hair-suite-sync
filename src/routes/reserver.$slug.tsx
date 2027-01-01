@@ -274,9 +274,12 @@ function PageReservation() {
               ),
             }))
             .filter((g) => g.items.length > 0)
-            .map(({ cat, items }) => (
+            .map(({ cat, items }, _, groupes) => (
               <section key={cat.id} className="card-soft overflow-hidden">
-                <h2 className="border-b border-border px-5 py-3 font-semibold">{cat.nom}</h2>
+                <h2 className="border-b border-border px-5 py-3 font-semibold">
+                  {/* « Autres » n'a de sens qu'à côté d'une vraie catégorie. */}
+                  {groupes.length === 1 && cat.id === "autres" ? "Nos prestations" : cat.nom}
+                </h2>
                 <ul>
                   {items.map((p) => (
                     <li key={p.id}>

@@ -23,7 +23,9 @@ export function CarteNotifications() {
 
   useEffect(() => {
     setSupporte(pushSupporte());
-    notificationsActives().then(setActives);
+    notificationsActives()
+      .then(setActives)
+      .catch(() => undefined);
   }, []);
 
   if (!acces?.superAdmin) return null;
