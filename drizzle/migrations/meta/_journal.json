@@ -71,6 +71,13 @@
       "when": 1798839767507,
       "tag": "0009_limites_formules_essentiel_premium",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798841190215,
+      "tag": "0010_push_endpoint_partageable_entre_comptes",
+      "breakpoints": true
     }
   ]
 }
