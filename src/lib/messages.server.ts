@@ -1,12 +1,18 @@
 // Mails et SMS aux clients, envoyés par Brevo.
 // Inactif tant que les secrets ne sont pas définis :
 //   BREVO_API_KEY           clé API Brevo (obligatoire)
-//   BREVO_EMAIL_EXPEDITEUR  adresse validée dans Brevo (active les mails)
+//   BREVO_EMAIL_EXPEDITEUR  adresse validée dans Brevo (facultatif, voir EXPEDITEUR)
 //   BREVO_SMS_EXPEDITEUR    nom affiché, 3 à 11 lettres ou chiffres (active les SMS, payants)
 import { SITE } from "./site";
 
+/** Adresse déjà validée dans le compte Brevo, à remplacer une fois hairtrack.fr validé. */
+const EXPEDITEUR = "contact@txmprod.fr";
+
+/** Les messages aux clients sont-ils configurés ? */
+export const messagesActifs = () => !!process.env["BREVO_API_KEY"];
+
 export type EvenementClient =
-  "confirme" | "demande" | "accepte" | "refuse" | "annule_client" | "annule_salon";
+  "confirme" | "demande" | "accepte" | "refuse" | "annule_client" | "annule_salon" | "rappel";
 
 export type InfosMessage = {
   clientNom: string;
@@ -73,6 +79,11 @@ export function composerMessage(e: EvenementClient, i: InfosMessage) {
       phrase: "Votre annulation est bien enregistrée.",
       sms: `Annulation enregistrée : ${i.salon}, ${date}.`,
     },
+    rappel: {
+      sujet: `Rappel : votre rendez-vous chez ${i.salon}`,
+      phrase: "Votre rendez-vous approche. Un empêchement ? Prévenez le salon dès que possible.",
+      sms: `Rappel : RDV chez ${i.salon}, ${date}.`,
+    },
     annule_salon: {
       sujet: `${i.salon} a annulé votre rendez-vous`,
       phrase: `Votre rendez-vous a été annulé par ${i.salon}.`,
@@ -114,12 +125,12 @@ export async function prevenirClient(e: EvenementClient, i: InfosMessage) {
   const cle = process.env["BREVO_API_KEY"];
   if (!cle) return { email: false, sms: false };
   const m = composerMessage(e, i);
-  const expediteur = process.env["BREVO_EMAIL_EXPEDITEUR"];
+  const expediteur = process.env["BREVO_EMAIL_EXPEDITEUR"] || EXPEDITEUR;
   const nomSms = process.env["BREVO_SMS_EXPEDITEUR"];
   const mobile = mobileInternational(i.telephone);
   // L'annulation par le client lui-même ne vaut pas un SMS payant.
   const [email, sms] = await Promise.all([
-    expediteur && i.email
+    i.email
       ? appeler("smtp/email", cle, {
           sender: { name: i.salon.slice(0, 70), email: expediteur },
           to: [{ email: i.email, name: i.clientNom.slice(0, 70) }],

@@ -50,6 +50,13 @@
       "when": 1798834000000,
       "tag": "0006_proteger_abonnement_et_regles_reservation",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798834600000,
+      "tag": "0007_rappels_veille_rendez_vous",
+      "breakpoints": true
     }
   ]
 }

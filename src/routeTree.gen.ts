@@ -45,6 +45,7 @@ import { Route as SitemapVillesNRouteImport } from './routes/sitemap-villes.$n'
 import { Route as CategorieVillePageRouteImport } from './routes/$categorie.$ville.$page'
 import { Route as AuthenticatedClientsIndexRouteImport } from './routes/_authenticated/clients.index'
 import { Route as AuthenticatedClientsClientIdRouteImport } from './routes/_authenticated/clients.$clientId'
+import { Route as ApiPublicRappelsRouteImport } from './routes/api/public/rappels'
 import { Route as BlogPagePageRouteImport } from './routes/blog.page.$page'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicPhotosSalonsSplatRouteImport } from './routes/api/public/photos-salons/$'
@@ -232,6 +233,11 @@ const AuthenticatedClientsClientIdRoute =
     path: '/clients/$clientId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicRappelsRoute = ApiPublicRappelsRouteImport.update({
+  id: '/api/public/rappels',
+  path: '/api/public/rappels',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogPagePageRoute = BlogPagePageRouteImport.update({
   id: '/blog/page/$page',
   path: '/blog/page/$page',
@@ -285,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/blog/': typeof BlogIndexRoute
   '/$categorie/$ville/$page': typeof CategorieVillePageRoute
   '/clients/$clientId': typeof AuthenticatedClientsClientIdRoute
+  '/api/public/rappels': typeof ApiPublicRappelsRoute
   '/blog/page/$page': typeof BlogPagePageRoute
   '/clients/': typeof AuthenticatedClientsIndexRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -325,6 +332,7 @@ export interface FileRoutesByTo {
   '/blog': typeof BlogIndexRoute
   '/$categorie/$ville/$page': typeof CategorieVillePageRoute
   '/clients/$clientId': typeof AuthenticatedClientsClientIdRoute
+  '/api/public/rappels': typeof ApiPublicRappelsRoute
   '/blog/page/$page': typeof BlogPagePageRoute
   '/clients': typeof AuthenticatedClientsIndexRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -367,6 +375,7 @@ export interface FileRoutesById {
   '/blog/': typeof BlogIndexRoute
   '/$categorie/$ville/$page': typeof CategorieVillePageRoute
   '/_authenticated/clients/$clientId': typeof AuthenticatedClientsClientIdRoute
+  '/api/public/rappels': typeof ApiPublicRappelsRoute
   '/blog/page/$page': typeof BlogPagePageRoute
   '/_authenticated/clients/': typeof AuthenticatedClientsIndexRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -409,6 +418,7 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/$categorie/$ville/$page'
     | '/clients/$clientId'
+    | '/api/public/rappels'
     | '/blog/page/$page'
     | '/clients/'
     | '/api/public/payments/webhook'
@@ -449,6 +459,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/$categorie/$ville/$page'
     | '/clients/$clientId'
+    | '/api/public/rappels'
     | '/blog/page/$page'
     | '/clients'
     | '/api/public/payments/webhook'
@@ -490,6 +501,7 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/$categorie/$ville/$page'
     | '/_authenticated/clients/$clientId'
+    | '/api/public/rappels'
     | '/blog/page/$page'
     | '/_authenticated/clients/'
     | '/api/public/payments/webhook'
@@ -522,6 +534,7 @@ export interface RootRouteChildren {
   SitemapVillesNRoute: typeof SitemapVillesNRoute
   CategorieIndexRoute: typeof CategorieIndexRoute
   BlogIndexRoute: typeof BlogIndexRoute
+  ApiPublicRappelsRoute: typeof ApiPublicRappelsRoute
   BlogPagePageRoute: typeof BlogPagePageRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   ApiPublicPhotosSalonsSplatRoute: typeof ApiPublicPhotosSalonsSplatRoute
@@ -781,6 +794,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientsClientIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/rappels': {
+      id: '/api/public/rappels'
+      path: '/api/public/rappels'
+      fullPath: '/api/public/rappels'
+      preLoaderRoute: typeof ApiPublicRappelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog/page/$page': {
       id: '/blog/page/$page'
       path: '/blog/page/$page'
@@ -872,6 +892,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapVillesNRoute: SitemapVillesNRoute,
   CategorieIndexRoute: CategorieIndexRoute,
   BlogIndexRoute: BlogIndexRoute,
+  ApiPublicRappelsRoute: ApiPublicRappelsRoute,
   BlogPagePageRoute: BlogPagePageRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   ApiPublicPhotosSalonsSplatRoute: ApiPublicPhotosSalonsSplatRoute,

@@ -764,6 +764,7 @@ export type Database = {
           origine: string
           paiement_ref: string | null
           prestation_id: string | null
+          rappel_envoye_le: string | null
           salon_id: string
           statut: Database["public"]["Enums"]["statut_rdv"]
         }
@@ -785,6 +786,7 @@ export type Database = {
           origine?: string
           paiement_ref?: string | null
           prestation_id?: string | null
+          rappel_envoye_le?: string | null
           salon_id: string
           statut?: Database["public"]["Enums"]["statut_rdv"]
         }
@@ -805,6 +807,7 @@ export type Database = {
           origine?: string
           paiement_ref?: string | null
           prestation_id?: string | null
+          rappel_envoye_le?: string | null
           salon_id?: string
           statut?: Database["public"]["Enums"]["statut_rdv"]
         }
