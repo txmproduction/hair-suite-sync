@@ -1,0 +1,2 @@
+ALTER TABLE public.push_subscriptions DROP CONSTRAINT push_subscriptions_endpoint_key;
+ALTER TABLE public.push_subscriptions ADD CONSTRAINT push_subscriptions_endpoint_user_key UNIQUE (endpoint, user_id);
