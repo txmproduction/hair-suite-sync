@@ -26,6 +26,7 @@ export type FicheSalon = {
     telephone: string | null;
     lien_externe: string | null;
   };
+  logo_url: string | null;
   photos: { id: string; url: string; attribution: string | null }[];
   categories: { id: string; nom: string }[];
   prestations: {

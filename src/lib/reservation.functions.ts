@@ -3,8 +3,10 @@ import { createServerFn } from "@tanstack/react-start";
 export const salonPublicFn = createServerFn({ method: "GET" })
   .inputValidator((data: { slug: string }) => ({ slug: String(data.slug).slice(0, 120) }))
   .handler(async ({ data }) => {
-    const { chargerSalonPublic } = await import("./reservation.server");
-    return chargerSalonPublic(data.slug);
+    const { chargerSalonPublic, chargerLogoPublic } = await import("./reservation.server");
+    const contexte = await chargerSalonPublic(data.slug);
+    if (!contexte) return null;
+    return { ...contexte, logo_url: await chargerLogoPublic(contexte.salon.id) };
   });
 
 export const creneauxFn = createServerFn({ method: "GET" })

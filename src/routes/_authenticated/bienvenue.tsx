@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useContexte } from "@/components/AppShell";
@@ -34,6 +34,8 @@ function Bienvenue() {
   const [nomGerant, setNomGerant] = useState("");
   const [chargement, setChargement] = useState(false);
   const [verifie, setVerifie] = useState(false);
+  // Le salon vient d'être créé ici : on enchaîne sur la configuration, pas sur l'agenda.
+  const creation = useRef(false);
 
   const { data: fiche } = useQuery({
     queryKey: ["reprise", reprise],
@@ -49,6 +51,7 @@ function Bienvenue() {
   }, [fiche]);
 
   useEffect(() => {
+    if (creation.current) return;
     if (data?.employe) {
       navigate({ to: "/agenda", replace: true });
       return;
@@ -69,6 +72,7 @@ function Bienvenue() {
   async function creerSalon(e: React.FormEvent) {
     e.preventDefault();
     setChargement(true);
+    creation.current = true;
     try {
       if (reprise && fiche) {
         await reprendreFicheFn({
@@ -77,7 +81,7 @@ function Bienvenue() {
         await localiserMonSalonFn().catch(() => undefined);
         await queryClient.invalidateQueries();
         toast.success("Fiche reprise, bienvenue !");
-        navigate({ to: "/admin", replace: true });
+        navigate({ to: "/configuration", replace: true });
         return;
       }
       const { data: userData } = await supabase.auth.getUser();
@@ -121,8 +125,9 @@ function Bienvenue() {
 
       await queryClient.invalidateQueries();
       toast.success("Salon créé !");
-      navigate({ to: "/admin", replace: true });
+      navigate({ to: "/configuration", replace: true });
     } catch (error) {
+      creation.current = false;
       toast.error(error instanceof Error ? error.message : "Erreur de création");
     } finally {
       setChargement(false);

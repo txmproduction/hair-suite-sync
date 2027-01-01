@@ -1,4 +1,5 @@
 export type SalonPublicData = {
+  logo_url: string | null;
   salon: {
     id: string;
     nom: string;

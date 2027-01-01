@@ -117,6 +117,14 @@ export function AppShell({
           </Link>
         </div>
       )}
+      {gerant && data?.salon && !data.salon.slug && (
+        <div className="bg-foreground px-4 py-2 text-center text-sm font-medium text-background">
+          Votre page de réservation n'est pas encore prête.{" "}
+          <Link to="/configuration" className="underline">
+            Terminer la configuration
+          </Link>
+        </div>
+      )}
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <img src={logo} alt="HairTrack" className="h-7 w-auto" />

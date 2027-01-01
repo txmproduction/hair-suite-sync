@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -178,6 +179,10 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  // L'assistant a ses boutons en bas de l'écran : les messages ne doivent pas les recouvrir.
+  const enConfiguration = useRouterState({
+    select: (s) => s.location.pathname === "/configuration",
+  });
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
@@ -192,7 +197,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-      <Toaster />
+      <Toaster position={enConfiguration ? "top-center" : "bottom-right"} />
     </QueryClientProvider>
   );
 }

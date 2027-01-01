@@ -17,15 +17,7 @@ export type Parametres = Database["public"]["Tables"]["parametres_salon"]["Row"]
 export type StatutRdv = Database["public"]["Enums"]["statut_rdv"];
 export type MoyenPaiement = Database["public"]["Enums"]["moyen_paiement"];
 
-export const JOURS = [
-  "Lundi",
-  "Mardi",
-  "Mercredi",
-  "Jeudi",
-  "Vendredi",
-  "Samedi",
-  "Dimanche",
-];
+export { JOURS } from "@/lib/jours";
 
 export const MOYENS: { value: MoyenPaiement; label: string }[] = [
   { value: "cb", label: "Carte bancaire" },

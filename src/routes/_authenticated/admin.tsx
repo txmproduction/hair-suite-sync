@@ -39,6 +39,9 @@ import {
 import { useDialogAbonnement } from "@/components/DialogAbonnement";
 import { etatDroitsFn } from "@/lib/droits.functions";
 import { Lock } from "lucide-react";
+import { ChampLogo } from "@/components/ChampLogo";
+import { NotificationsReservations } from "@/components/NotificationsReservations";
+import { COULEURS } from "@/lib/configuration";
 import { GestionPhotos } from "@/components/GestionPhotos";
 import { localiserMonSalonFn } from "@/lib/salon.functions";
 import { CATEGORIES, type CategorieSalon } from "@/lib/categories";
@@ -70,6 +73,24 @@ function Admin() {
   }
   return (
     <AppShell titre="Administration">
+      <div className="card-soft mb-4 flex flex-wrap items-center justify-between gap-3 p-5">
+        <div>
+          <h2 className="font-semibold">Configurer mon espace pas à pas</h2>
+          <p className="text-sm text-muted-foreground">
+            Une question à la fois : horaires, prestations, lien de réservation et prise en main.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild>
+            <Link to="/configuration">Lancer l'assistant</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/configuration" search={{ etape: "visite" }}>
+              Revoir la prise en main
+            </Link>
+          </Button>
+        </div>
+      </div>
       <Tabs defaultValue="salon">
         <TabsList className="mb-4 flex-wrap">
           <TabsTrigger value="salon">Salon</TabsTrigger>
@@ -202,6 +223,13 @@ function OngletSalon() {
         </div>
         <Button onClick={enregistrer}>Enregistrer</Button>
       </div>
+
+      {salonId && (
+        <div className="card-soft space-y-4 p-5">
+          <h2 className="font-semibold">Logo</h2>
+          <ChampLogo salonId={salonId} />
+        </div>
+      )}
 
       {salonId && <GestionPhotos salonId={salonId} />}
 
@@ -713,8 +741,6 @@ function HorairesEmploye({ employeId, salonId }: { employeId: string; salonId: s
 
 /* ---------------- Prestations ---------------- */
 
-const COULEURS = ["#C9A227", "#2F6FED", "#1FA97A", "#E4572E", "#8E5BD0", "#5A5A5A"];
-
 function OngletPrestations() {
   const { data: ctx } = useContexte();
   const salonId = ctx?.salon?.id;
@@ -1003,7 +1029,7 @@ function OngletPrestations() {
               </div>
               <div className="space-y-2">
                 <Label>Couleur</Label>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {COULEURS.map((c) => (
                     <button
                       key={c}
@@ -1065,6 +1091,13 @@ function OngletReservation() {
   return (
     <div className="space-y-4">
       <SectionEnLigne />
+      <div className="card-soft space-y-3 p-5">
+        <h2 className="font-semibold">Notifications de réservation</h2>
+        <p className="text-sm text-muted-foreground">
+          Recevez un message sur cet appareil à chaque réservation ou annulation en ligne.
+        </p>
+        <NotificationsReservations />
+      </div>
       <SectionAcompte />
       <div className="card-soft space-y-4 p-5">
         <h2 className="font-semibold">Paramètres de réservation</h2>

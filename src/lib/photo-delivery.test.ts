@@ -30,6 +30,12 @@ describe("private photo delivery", () => {
     assert.equal(calls, 2);
   });
 
+  test("delivers salon logos", async () => {
+    const deliver = createPhotoDelivery(async () => url);
+    assert.equal((await deliver("60987c77-64a2-4915-bcbc-9408196f5cba/logo-1798371305718.png")).status, 302);
+    assert.equal((await deliver("60987c77-64a2-4915-bcbc-9408196f5cba/autre-1.png")).status, 404);
+  });
+
   test("rejects traversal and malformed paths without storage access", async () => {
     let calls = 0;
     const deliver = createPhotoDelivery(async () => { calls++; return url; });

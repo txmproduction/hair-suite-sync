@@ -31,6 +31,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAgendaRouteImport } from './routes/_authenticated/agenda'
 import { Route as AuthenticatedBienvenueRouteImport } from './routes/_authenticated/bienvenue'
 import { Route as AuthenticatedCaisseRouteImport } from './routes/_authenticated/caisse'
+import { Route as AuthenticatedConfigurationRouteImport } from './routes/_authenticated/configuration'
 import { Route as AuthenticatedStatistiquesRouteImport } from './routes/_authenticated/statistiques'
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
 import { Route as AvisTokenRouteImport } from './routes/avis.$token'
@@ -157,6 +158,12 @@ const AuthenticatedCaisseRoute = AuthenticatedCaisseRouteImport.update({
   path: '/caisse',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedConfigurationRoute =
+  AuthenticatedConfigurationRouteImport.update({
+    id: '/configuration',
+    path: '/configuration',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStatistiquesRoute =
   AuthenticatedStatistiquesRouteImport.update({
     id: '/statistiques',
@@ -264,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/agenda': typeof AuthenticatedAgendaRoute
   '/bienvenue': typeof AuthenticatedBienvenueRoute
   '/caisse': typeof AuthenticatedCaisseRoute
+  '/configuration': typeof AuthenticatedConfigurationRoute
   '/statistiques': typeof AuthenticatedStatistiquesRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/avis/$token': typeof AvisTokenRoute
@@ -303,6 +311,7 @@ export interface FileRoutesByTo {
   '/agenda': typeof AuthenticatedAgendaRoute
   '/bienvenue': typeof AuthenticatedBienvenueRoute
   '/caisse': typeof AuthenticatedCaisseRoute
+  '/configuration': typeof AuthenticatedConfigurationRoute
   '/statistiques': typeof AuthenticatedStatistiquesRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/avis/$token': typeof AvisTokenRoute
@@ -344,6 +353,7 @@ export interface FileRoutesById {
   '/_authenticated/agenda': typeof AuthenticatedAgendaRoute
   '/_authenticated/bienvenue': typeof AuthenticatedBienvenueRoute
   '/_authenticated/caisse': typeof AuthenticatedCaisseRoute
+  '/_authenticated/configuration': typeof AuthenticatedConfigurationRoute
   '/_authenticated/statistiques': typeof AuthenticatedStatistiquesRoute
   '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRoute
   '/avis/$token': typeof AvisTokenRoute
@@ -385,6 +395,7 @@ export interface FileRouteTypes {
     | '/agenda'
     | '/bienvenue'
     | '/caisse'
+    | '/configuration'
     | '/statistiques'
     | '/super-admin'
     | '/avis/$token'
@@ -424,6 +435,7 @@ export interface FileRouteTypes {
     | '/agenda'
     | '/bienvenue'
     | '/caisse'
+    | '/configuration'
     | '/statistiques'
     | '/super-admin'
     | '/avis/$token'
@@ -464,6 +476,7 @@ export interface FileRouteTypes {
     | '/_authenticated/agenda'
     | '/_authenticated/bienvenue'
     | '/_authenticated/caisse'
+    | '/_authenticated/configuration'
     | '/_authenticated/statistiques'
     | '/_authenticated/super-admin'
     | '/avis/$token'
@@ -670,6 +683,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCaisseRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/configuration': {
+      id: '/_authenticated/configuration'
+      path: '/configuration'
+      fullPath: '/configuration'
+      preLoaderRoute: typeof AuthenticatedConfigurationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/statistiques': {
       id: '/_authenticated/statistiques'
       path: '/statistiques'
@@ -791,6 +811,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAgendaRoute: typeof AuthenticatedAgendaRoute
   AuthenticatedBienvenueRoute: typeof AuthenticatedBienvenueRoute
   AuthenticatedCaisseRoute: typeof AuthenticatedCaisseRoute
+  AuthenticatedConfigurationRoute: typeof AuthenticatedConfigurationRoute
   AuthenticatedStatistiquesRoute: typeof AuthenticatedStatistiquesRoute
   AuthenticatedSuperAdminRoute: typeof AuthenticatedSuperAdminRoute
   AuthenticatedClientsClientIdRoute: typeof AuthenticatedClientsClientIdRoute
@@ -803,6 +824,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAgendaRoute: AuthenticatedAgendaRoute,
   AuthenticatedBienvenueRoute: AuthenticatedBienvenueRoute,
   AuthenticatedCaisseRoute: AuthenticatedCaisseRoute,
+  AuthenticatedConfigurationRoute: AuthenticatedConfigurationRoute,
   AuthenticatedStatistiquesRoute: AuthenticatedStatistiquesRoute,
   AuthenticatedSuperAdminRoute: AuthenticatedSuperAdminRoute,
   AuthenticatedClientsClientIdRoute: AuthenticatedClientsClientIdRoute,

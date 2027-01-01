@@ -207,7 +207,7 @@ function PageConfirmation() {
                 <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 Le délai d'annulation en ligne ({recap.delai_annulation_h} h) est dépassé. Appelez le
                 salon {recap.salon.telephone ? `au ${recap.salon.telephone}` : ""} pour modifier ce
-                rendez-vous. L'acompte versé n'est pas remboursé.
+                rendez-vous.{recap.acompte > 0 && " L'acompte versé n'est pas remboursé."}
               </p>
             )}
           </div>

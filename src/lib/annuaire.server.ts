@@ -1,6 +1,7 @@
 // Logique serveur des pages publiques (annuaire, recherche, fiche salon, avis, distribution).
 // Tout passe par le client service role : aucune lecture anonyme directe des tables.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { chargerLogoPublic } from "./reservation.server";
 import type { CategorieSalon } from "@/lib/categories";
 import type { ContexteAvis, FicheSalon, SalonCarte } from "@/lib/annuaire-types";
 
@@ -269,6 +270,8 @@ export async function chargerFicheSalon(slug: string): Promise<FicheSalon | null
 
   const prixMin = await prixMinParSalon([salon.id]);
   return {
+    // Seuls les salons gérés par un pro peuvent avoir déposé un logo.
+    logo_url: salon.statut === "reclame" ? await chargerLogoPublic(salon.id) : null,
     salon: {
       ...versCarte(salon as unknown as LigneSalon, prixMin),
       adresse: salon.adresse,

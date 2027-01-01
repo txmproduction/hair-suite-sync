@@ -113,12 +113,18 @@ export const verifierAcompteFn = createServerFn({ method: "POST" })
       const session = await stripe.checkout.sessions.retrieve(rdv.paiement_ref);
       if (session.payment_status === "unpaid") return { statut: rdv.statut, paye: false };
 
-      const { error } = await supabaseAdmin
+      const { data: confirmes, error } = await supabaseAdmin
         .from("rdv")
         .update({ statut: "a_venir", expire_at: null })
         .eq("id", rdv.id)
-        .eq("statut", "en_attente_paiement");
+        .eq("statut", "en_attente_paiement")
+        .select("id");
       if (error) return { statut: rdv.statut, paye: false };
+      // Webhook et retour client se croisent : seul celui qui confirme prévient la pro.
+      if (confirmes?.length) {
+        const { notifierRdvEnLigne } = await import("./push.server");
+        await notifierRdvEnLigne(data.token, "nouveau");
+      }
       return { statut: "a_venir", paye: true };
     } catch {
       return { statut: rdv.statut, paye: false };

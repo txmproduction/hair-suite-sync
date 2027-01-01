@@ -317,13 +317,22 @@ function FicheSalonPage() {
               <span className="rounded-full bg-gold-soft px-2.5 py-1 text-xs font-medium text-gold-foreground">
                 {labelCategorie(salon.categorie)}
               </span>
-              <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">{salon.nom}</h1>
+              <div className="mt-3 flex items-center gap-3">
+                {fiche.logo_url && (
+                  <img
+                    src={fiche.logo_url}
+                    alt={`Logo ${salon.nom}`}
+                    className="h-14 w-14 shrink-0 rounded-xl border border-border bg-card object-contain p-1"
+                  />
+                )}
+                <h1 className="text-2xl font-semibold sm:text-3xl">{salon.nom}</h1>
+              </div>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                 {salon.adresse && (
                   <span className="flex items-center gap-1">
                     <MapPin className="h-4 w-4" />
                     {salon.adresse}
-                    {salon.ville ? ` — ${salon.ville}` : ""}
+                    {salon.ville && !salon.adresse.includes(salon.ville) ? ` — ${salon.ville}` : ""}
                   </span>
                 )}
                 {salon.telephone && (

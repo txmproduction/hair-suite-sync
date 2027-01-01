@@ -142,6 +142,8 @@ export async function envoyerPush(
   const corps = await chiffrer(abonnement, JSON.stringify(charge));
 
   const reponse = await fetch(abonnement.endpoint, {
+    // Un service push lent ne doit pas retarder la confirmation du client.
+    signal: AbortSignal.timeout(5000),
     method: "POST",
     headers: {
       Authorization: `vapid t=${jwt}, k=${clePublique}`,

@@ -280,9 +280,10 @@ function Agenda() {
                     const largeur = 100 / Math.max(chevauchants.length, 1);
                     // En vue jour, une colonne = un collaborateur : sa couleur
                     // distingue les intervenants d'un coup d'œil. En vue semaine
-                    // par collaborateur, la couleur de prestation renseigne plus.
+                    // par collaborateur, ou pour un pro seul, la couleur de
+                    // prestation renseigne plus.
                     const couleur =
-                      (vue === "jour" || col.id === "tous"
+                      ((vue === "jour" && employes.length > 1) || col.id === "tous"
                         ? employes.find((e) => e.id === r.employe_id)?.couleur
                         : r.prestations?.couleur) ??
                       r.prestations?.couleur ??

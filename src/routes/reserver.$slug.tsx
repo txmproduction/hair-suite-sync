@@ -48,11 +48,12 @@ export const Route = createFileRoute("/reserver/$slug")({
   component: PageReservation,
 });
 
-function Cadre({ children, nom, adresse, telephone }: {
+function Cadre({ children, nom, adresse, telephone, logoSalon }: {
   children: React.ReactNode;
   nom?: string;
   adresse?: string | null;
   telephone?: string | null;
+  logoSalon?: string | null;
 }) {
   const { slug } = Route.useParams();
   return (
@@ -60,7 +61,15 @@ function Cadre({ children, nom, adresse, telephone }: {
       <BandeauEspacePro slug={slug} />
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-4 py-4">
-          <img src={logo} alt="HairTrack" className="h-7 w-auto" />
+          {logoSalon ? (
+            <img
+              src={logoSalon}
+              alt={`Logo ${nom ?? "du salon"}`}
+              className="h-14 max-w-40 object-contain"
+            />
+          ) : (
+            <img src={logo} alt="HairTrack" className="h-7 w-auto" />
+          )}
           {nom && (
             <div className="ml-auto text-right">
               <p className="font-semibold leading-tight">{nom}</p>
@@ -219,6 +228,7 @@ function PageReservation() {
       nom={contexte.salon.nom}
       adresse={contexte.salon.adresse}
       telephone={contexte.salon.telephone}
+      logoSalon={contexte.logo_url}
     >
       <h1 className="mb-1 text-2xl font-semibold">Réserver en ligne</h1>
       <p className="mb-5 text-sm text-muted-foreground">
@@ -565,7 +575,7 @@ function PageReservation() {
                       : "Confirmer le rendez-vous"}
                   </Button>
                   <p className="text-xs text-muted-foreground">
-                    Les confirmations et rappels sont toujours envoyés au titulaire du compte.
+                    Le rendez-vous reste rattaché à votre nom et à votre téléphone.
                   </p>
                 </div>
               )}

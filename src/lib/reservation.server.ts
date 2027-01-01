@@ -1,6 +1,7 @@
 // Logique serveur de la réservation en ligne publique.
 // Utilise le client service role : aucun accès direct anon aux tables.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { urlLogo } from "./logo";
 
 export type SalonPublic = {
   salon: { id: string; nom: string; adresse: string | null; telephone: string | null; slug: string };
@@ -21,6 +22,18 @@ export type SalonPublic = {
     delai_annulation_h: number;
   };
 };
+
+/** Logo du salon pour les pages publiques ; son absence ne bloque jamais la page. */
+export async function chargerLogoPublic(salonId: string): Promise<string | null> {
+  try {
+    const { data } = await supabaseAdmin.storage
+      .from("photos-salons")
+      .list(salonId, { search: "logo-", limit: 100 });
+    return urlLogo(salonId, data);
+  } catch {
+    return null;
+  }
+}
 
 export const MINUTE = 60_000;
 
@@ -315,6 +328,12 @@ export async function creerReservationPublique(input: {
     });
   }
 
+  // Avec acompte, la pro est prévenue une fois le paiement reçu (voir le webhook).
+  if (!avecPaiement) {
+    const { notifierRdvEnLigne } = await import("./push.server");
+    await notifierRdvEnLigne(rdv.annulation_token, "nouveau");
+  }
+
   return { token: rdv.annulation_token, paiement_url: null };
 
 }
@@ -390,6 +409,11 @@ export async function annulerReservationPublique(token: string): Promise<RecapRe
     .update({ statut: "annule" })
     .eq("annulation_token", token);
   if (error) throw new Error(error.message);
+  // Un rendez-vous jamais payé n'a pas été annoncé : son abandon ne l'est pas non plus.
+  if (recap.statut === "a_venir") {
+    const { notifierRdvEnLigne } = await import("./push.server");
+    await notifierRdvEnLigne(token, "annule");
+  }
   const apres = await chargerReservation(token);
   return apres!;
 }

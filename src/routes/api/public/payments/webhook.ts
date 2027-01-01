@@ -8,12 +8,18 @@ async function validerAcompte(session: any) {
     return;
   }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error } = await supabaseAdmin
+  const { data: confirmes, error } = await supabaseAdmin
     .from("rdv")
     .update({ statut: "a_venir", expire_at: null })
     .eq("annulation_token", token)
-    .eq("statut", "en_attente_paiement");
+    .eq("statut", "en_attente_paiement")
+    .select("id");
   if (error) console.error("Maj RDV après paiement:", error.message);
+  // Aucune ligne modifiée : Stripe a renvoyé le même événement, la pro est déjà prévenue.
+  if (confirmes?.length) {
+    const { notifierRdvEnLigne } = await import("@/lib/push.server");
+    await notifierRdvEnLigne(token, "nouveau");
+  }
 }
 
 async function traiter(request: Request, env: StripeEnv) {
