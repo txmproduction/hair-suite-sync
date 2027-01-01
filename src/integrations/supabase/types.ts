@@ -549,10 +549,8 @@ export type Database = {
           acompte_type: Database["public"]["Enums"]["type_acompte"]
           acompte_valeur: number
           delai_annulation_h: number
-          delai_reservation_min: number
           moderation_avis: boolean
           salon_id: string
-          validation_manuelle: boolean
         }
         ComputedFields: never
         Insert: {
@@ -560,20 +558,16 @@ export type Database = {
           acompte_type?: Database["public"]["Enums"]["type_acompte"]
           acompte_valeur?: number
           delai_annulation_h?: number
-          delai_reservation_min?: number
           moderation_avis?: boolean
           salon_id: string
-          validation_manuelle?: boolean
         }
         Update: {
           acompte_actif?: boolean
           acompte_type?: Database["public"]["Enums"]["type_acompte"]
           acompte_valeur?: number
           delai_annulation_h?: number
-          delai_reservation_min?: number
           moderation_avis?: boolean
           salon_id?: string
-          validation_manuelle?: boolean
         }
         Relationships: [
           {
@@ -764,7 +758,6 @@ export type Database = {
           origine: string
           paiement_ref: string | null
           prestation_id: string | null
-          rappel_envoye_le: string | null
           salon_id: string
           statut: Database["public"]["Enums"]["statut_rdv"]
         }
@@ -786,7 +779,6 @@ export type Database = {
           origine?: string
           paiement_ref?: string | null
           prestation_id?: string | null
-          rappel_envoye_le?: string | null
           salon_id: string
           statut?: Database["public"]["Enums"]["statut_rdv"]
         }
@@ -807,7 +799,6 @@ export type Database = {
           origine?: string
           paiement_ref?: string | null
           prestation_id?: string | null
-          rappel_envoye_le?: string | null
           salon_id?: string
           statut?: Database["public"]["Enums"]["statut_rdv"]
         }
@@ -1125,7 +1116,6 @@ export type Database = {
         | "no_show"
         | "annule"
         | "en_attente_paiement"
-        | "en_attente_validation"
       statut_salon: "reclame" | "non_reclame"
       type_acompte: "montant" | "pourcentage"
     }
@@ -1276,7 +1266,6 @@ export const Constants = {
         "no_show",
         "annule",
         "en_attente_paiement",
-        "en_attente_validation",
       ],
       statut_salon: ["reclame", "non_reclame"],
       type_acompte: ["montant", "pourcentage"],
