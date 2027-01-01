@@ -3,6 +3,7 @@ import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/logo-light.png";
 import { CATEGORIES } from "@/lib/categories";
+import { descendreVersPro } from "@/lib/defilement";
 
 export function EntetePublique({
   ancrePro,
@@ -46,8 +47,12 @@ export function EntetePublique({
 
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           {ancrePro ? (
-            <a
-              href="#pro"
+            <Link
+              to="/"
+              hash="pro"
+              hashScrollIntoView={false}
+              resetScroll={false}
+              onClick={() => descendreVersPro()}
               className={`whitespace-nowrap rounded-md px-2 py-1.5 text-xs sm:px-2.5 sm:text-sm ${
                 transparent
                   ? "bg-white/15 text-white backdrop-blur hover:bg-white/25"
@@ -56,11 +61,12 @@ export function EntetePublique({
             >
               <span className="sm:hidden">Je suis un pro</span>
               <span className="hidden sm:inline">Je suis un professionnel de beauté</span>
-            </a>
+            </Link>
           ) : (
             <Link
               to="/"
               hash="pro"
+              hashScrollIntoView={false}
               className={`whitespace-nowrap rounded-md px-2 py-1.5 text-xs sm:px-2.5 sm:text-sm ${
                 transparent
                   ? "bg-white/15 text-white backdrop-blur hover:bg-white/25"

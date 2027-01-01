@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
   CalendarDays,
   CreditCard,
@@ -21,6 +21,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { descendreVersPro } from "@/lib/defilement";
+import { RetourHaut } from "@/components/annuaire/RetourHaut";
 import { EntetePublique } from "@/components/annuaire/EntetePublique";
 import { PiedPublic } from "@/components/annuaire/PiedPublic";
 import { BarreRecherche } from "@/components/annuaire/BarreRecherche";
@@ -111,6 +113,20 @@ function Accueil() {
   const salons = (data?.salons ?? []) as SalonCarte[];
   const villes = data?.villes ?? [];
   const pisteRef = useRef<HTMLDivElement>(null);
+
+  // Arrivée depuis une autre page : on montre d'abord l'accueil, puis on descend.
+  useEffect(() => {
+    if (window.location.hash !== "#pro") return;
+    let arreter = () => {};
+    const attente = window.setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      arreter = descendreVersPro();
+    }, 400);
+    return () => {
+      window.clearTimeout(attente);
+      arreter();
+    };
+  }, []);
 
   // Fait défiler d'une "page" de cartes, quelle que soit la largeur d'écran.
   const faireDefiler = (sens: number) => {
@@ -292,6 +308,7 @@ function Accueil() {
       </section>
 
       <PiedPublic />
+      <RetourHaut />
     </div>
   );
 }

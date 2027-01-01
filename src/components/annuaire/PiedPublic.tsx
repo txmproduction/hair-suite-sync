@@ -1,3 +1,4 @@
+import { descendreVersPro } from "@/lib/defilement";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Instagram } from "lucide-react";
@@ -88,7 +89,16 @@ export function PiedPublic() {
           <h3 className="text-sm font-semibold">HairTrack</h3>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
             <li>
-              <Link to="/" hash="pro" className="hover:text-foreground">
+              <Link
+                to="/"
+                hash="pro"
+                hashScrollIntoView={false}
+                resetScroll={typeof window === "undefined" || window.location.pathname !== "/"}
+                onClick={() => {
+                  if (window.location.pathname === "/") descendreVersPro();
+                }}
+                className="hover:text-foreground"
+              >
                 Je suis un professionnel
               </Link>
             </li>
