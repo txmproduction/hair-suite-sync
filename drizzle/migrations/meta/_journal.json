@@ -57,6 +57,13 @@
       "when": 1798834600000,
       "tag": "0007_rappels_veille_rendez_vous",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798834858409,
+      "tag": "0008_appliquer_migrations_en_attente",
+      "breakpoints": true
     }
   ]
 }
