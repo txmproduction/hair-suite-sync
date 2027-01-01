@@ -18,9 +18,11 @@ import {
   BlocLien,
   EtapeAcompte,
   EtapeAnnulation,
+  EtapeDelai,
   EtapeLien,
   EtapeNotifications,
   EtapeOuverture,
+  EtapeValidation,
 } from "@/components/configuration/EtapesReservation";
 import { VisiteGuidee } from "@/components/configuration/VisiteGuidee";
 import { Button } from "@/components/ui/button";
@@ -142,6 +144,16 @@ function Configuration() {
         );
       case "equipe":
         return <EtapeEquipe {...commun} moi={moi} employes={employes} />;
+      case "delai":
+        return <EtapeDelai {...commun} parametres={ctx?.parametres ?? null} />;
+      case "validation":
+        return (
+          <EtapeValidation
+            {...commun}
+            parametres={ctx?.parametres ?? null}
+            prestations={prestations.filter((p) => p.actif)}
+          />
+        );
       case "annulation":
         return <EtapeAnnulation {...commun} parametres={ctx?.parametres ?? null} />;
       case "acompte":

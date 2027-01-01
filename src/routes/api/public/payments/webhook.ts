@@ -17,8 +17,8 @@ async function validerAcompte(session: any) {
   if (error) console.error("Maj RDV après paiement:", error.message);
   // Aucune ligne modifiée : Stripe a renvoyé le même événement, la pro est déjà prévenue.
   if (confirmes?.length) {
-    const { notifierRdvEnLigne } = await import("@/lib/push.server");
-    await notifierRdvEnLigne(token, "nouveau");
+    const { annoncerRdv } = await import("@/lib/annonces.server");
+    await annoncerRdv(token, "confirme");
   }
 }
 

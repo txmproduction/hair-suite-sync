@@ -21,6 +21,10 @@ export type SalonPublic = {
     valeur: number;
     delai_annulation_h: number;
   };
+  /** Temps minimum entre la réservation et le rendez-vous, en minutes. */
+  delai_reservation_min: number;
+  /** Le salon accepte ou refuse chaque demande (hors acompte : le paiement confirme). */
+  validation_manuelle: boolean;
 };
 
 /** Logo du salon pour les pages publiques ; son absence ne bloque jamais la page. */
@@ -77,7 +81,8 @@ export async function chargerSalonPublic(slug: string): Promise<SalonPublic | nu
         .order("ordre"),
       supabaseAdmin
         .from("parametres_salon")
-        .select("acompte_actif, acompte_type, acompte_valeur, delai_annulation_h")
+        // « * » : les réglages récents peuvent manquer si la base n'est pas encore à jour.
+        .select("*")
         .eq("salon_id", salon.id)
         .maybeSingle(),
     ]);
@@ -104,6 +109,8 @@ export async function chargerSalonPublic(slug: string): Promise<SalonPublic | nu
       valeur: Number(params?.acompte_valeur ?? 0),
       delai_annulation_h: params?.delai_annulation_h ?? 24,
     },
+    delai_reservation_min: params?.delai_reservation_min ?? 0,
+    validation_manuelle: params?.validation_manuelle ?? false,
   };
 }
 
@@ -121,6 +128,7 @@ export async function chargerCreneaux(input: {
 
   const base = new Date(`${input.depart}T00:00:00`);
   const jours: JourCreneaux[] = [];
+  const auPlusTot = Date.now() + contexte.delai_reservation_min * MINUTE;
 
   for (let i = 0; i < input.jours; i++) {
     const d = new Date(base);
@@ -135,10 +143,12 @@ export async function chargerCreneaux(input: {
     if (error) throw new Error(error.message);
     jours.push({
       date: iso,
-      creneaux: (data ?? []).map((c: { debut: string; employe_id: string }) => ({
-        debut: c.debut,
-        employe_id: c.employe_id,
-      })),
+      creneaux: (data ?? [])
+        .filter((c: { debut: string }) => new Date(c.debut).getTime() >= auPlusTot)
+        .map((c: { debut: string; employe_id: string }) => ({
+          debut: c.debut,
+          employe_id: c.employe_id,
+        })),
     });
   }
   return jours;
@@ -202,6 +212,9 @@ export async function creerReservationPublique(input: {
   const debut = new Date(input.debut);
   if (Number.isNaN(debut.getTime()) || debut.getTime() < Date.now()) {
     throw new Error("Créneau invalide.");
+  }
+  if (debut.getTime() < Date.now() + contexte.delai_reservation_min * MINUTE) {
+    throw new Error("Ce créneau est trop proche pour être réservé en ligne. Choisissez-en un autre.");
   }
 
   // Revalidation serveur du créneau au moment de l'insertion
@@ -287,6 +300,17 @@ export async function creerReservationPublique(input: {
 
   const acompte = calculAcompteServeur(prestation.prix, contexte.acompte);
   const avecPaiement = acompte > 0;
+  const aValider = contexte.validation_manuelle && !avecPaiement;
+
+  // Un paiement abandonné libère le créneau à l'écran mais le bloquerait encore en base.
+  await supabaseAdmin
+    .from("rdv")
+    .update({ statut: "annule", acompte: 0 })
+    .eq("employe_id", employeId)
+    .eq("statut", "en_attente_paiement")
+    .lt("expire_at", new Date().toISOString())
+    .lt("debut", new Date(debut.getTime() + prestation.duree_min * MINUTE).toISOString())
+    .gt("fin", debut.toISOString());
 
   const { data: rdv, error } = await supabaseAdmin
     .from("rdv")
@@ -299,7 +323,11 @@ export async function creerReservationPublique(input: {
       prestation_id: prestation.id,
       debut: debut.toISOString(),
       duree_min: prestation.duree_min,
-      statut: avecPaiement ? "en_attente_paiement" : "a_venir",
+      statut: avecPaiement
+        ? "en_attente_paiement"
+        : aValider
+          ? "en_attente_validation"
+          : "a_venir",
       acompte: avecPaiement ? acompte : 0,
       origine: "en_ligne",
       expire_at: avecPaiement ? new Date(Date.now() + 15 * 60_000).toISOString() : null,
@@ -330,8 +358,8 @@ export async function creerReservationPublique(input: {
 
   // Avec acompte, la pro est prévenue une fois le paiement reçu (voir le webhook).
   if (!avecPaiement) {
-    const { notifierRdvEnLigne } = await import("./push.server");
-    await notifierRdvEnLigne(rdv.annulation_token, "nouveau");
+    const { annoncerRdv } = await import("./annonces.server");
+    await annoncerRdv(rdv.annulation_token, aValider ? "demande" : "confirme");
   }
 
   return { token: rdv.annulation_token, paiement_url: null };
@@ -390,8 +418,10 @@ export async function chargerReservation(token: string): Promise<RecapReservatio
       slug: data.salons?.slug ?? null,
     },
     annulation_possible:
-      (data.statut === "a_venir" || data.statut === "en_attente_paiement") &&
-      Date.now() < limite,
+      // Une demande sans réponse peut toujours être retirée.
+      data.statut === "en_attente_validation" ||
+      ((data.statut === "a_venir" || data.statut === "en_attente_paiement") &&
+        Date.now() < limite),
     delai_annulation_h: delai,
   };
 }
@@ -406,13 +436,17 @@ export async function annulerReservationPublique(token: string): Promise<RecapRe
   }
   const { error } = await supabaseAdmin
     .from("rdv")
-    .update({ statut: "annule" })
+    // Jamais payé : il ne doit pas compter dans les acomptes à reverser.
+    .update({
+      statut: "annule",
+      ...(recap.statut === "en_attente_paiement" ? { acompte: 0 } : {}),
+    })
     .eq("annulation_token", token);
   if (error) throw new Error(error.message);
   // Un rendez-vous jamais payé n'a pas été annoncé : son abandon ne l'est pas non plus.
-  if (recap.statut === "a_venir") {
-    const { notifierRdvEnLigne } = await import("./push.server");
-    await notifierRdvEnLigne(token, "annule");
+  if (recap.statut !== "en_attente_paiement") {
+    const { annoncerRdv } = await import("./annonces.server");
+    await annoncerRdv(token, "annule_client");
   }
   const apres = await chargerReservation(token);
   return apres!;

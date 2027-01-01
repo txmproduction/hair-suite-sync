@@ -354,6 +354,10 @@ export async function listerReversements(): Promise<SyntheseReversements> {
     .from("rdv")
     .select("salon_id, debut, acompte, statut")
     .gt("acompte", 0)
+    // Seuls les acomptes passés par Stripe sont à reverser : un rendez-vous saisi
+    // à la main dans l'agenda affiche un acompte que HairTrack n'a jamais encaissé.
+    .eq("origine", "en_ligne")
+    .not("paiement_ref", "is", null)
     .neq("statut", "en_attente_paiement");
 
   const groupes = new Map<string, { salon_id: string; semaine: string; nb: number; montant: number }>();

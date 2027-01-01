@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, useContexte } from "@/components/AppShell";
 import { useClients, useEmployes, useHorairesSalon, usePrestations, useRdv } from "@/lib/queries";
 import {
   calculAcompte,
+  dateFR,
   dateISO,
   euro,
   heureFR,
@@ -39,6 +40,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { FicheClientContenu } from "@/components/FicheClientContenu";
+import { deciderRdvFn } from "@/lib/rdv.functions";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 export const Route = createFileRoute("/_authenticated/agenda")({
@@ -135,6 +137,7 @@ function Agenda() {
 
   return (
     <AppShell>
+      {salonId && <DemandesAValider salonId={salonId} />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
           <Button
@@ -327,7 +330,11 @@ function Agenda() {
                           {r.statut !== "a_venir" && (
                             <span className="truncate text-[10px] uppercase text-muted-foreground">
                               {STATUTS.find((s) => s.value === r.statut)?.label ??
-                                (r.statut === "en_attente_paiement" ? "Attente paiement" : r.statut)}
+                                (r.statut === "en_attente_paiement"
+                                  ? "Attente paiement"
+                                  : r.statut === "en_attente_validation"
+                                    ? "À valider"
+                                    : r.statut)}
                             </span>
                           )}
                         </span>
@@ -364,6 +371,94 @@ function Agenda() {
         />
       )}
     </AppShell>
+  );
+}
+
+/** Boutons Accepter / Refuser, partagés par la liste des demandes et la fiche. */
+function ReponseDemande({ rdvId, onFait }: { rdvId: string; onFait?: () => void }) {
+  const queryClient = useQueryClient();
+  const [envoi, setEnvoi] = useState(false);
+
+  async function repondre(decision: "accepter" | "refuser") {
+    if (
+      decision === "refuser" &&
+      !window.confirm("Refuser cette demande ? Le créneau redeviendra libre.")
+    )
+      return;
+    setEnvoi(true);
+    try {
+      await deciderRdvFn({ data: { rdvId, decision } });
+      toast.success(decision === "accepter" ? "Rendez-vous confirmé" : "Demande refusée");
+      onFait?.();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "La réponse n'a pas pu être enregistrée");
+    } finally {
+      setEnvoi(false);
+      queryClient.invalidateQueries({ queryKey: ["rdv"] });
+      queryClient.invalidateQueries({ queryKey: ["demandes"] });
+    }
+  }
+
+  return (
+    <div className="flex gap-2">
+      <Button size="sm" disabled={envoi} onClick={() => void repondre("accepter")}>
+        Accepter
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={envoi}
+        onClick={() => void repondre("refuser")}
+      >
+        Refuser
+      </Button>
+    </div>
+  );
+}
+
+/** Demandes en attente, quel que soit le jour affiché : aucune ne doit être oubliée. */
+function DemandesAValider({ salonId }: { salonId: string }) {
+  const { data: demandes = [] } = useQuery({
+    queryKey: ["demandes", salonId],
+    refetchInterval: 60_000,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("rdv")
+        .select("id, debut, clients(nom, telephone), prestations(nom), employes(nom)")
+        .eq("salon_id", salonId)
+        .eq("statut", "en_attente_validation")
+        .gte("debut", new Date().toISOString())
+        .order("debut");
+      if (error) throw error;
+      return data;
+    },
+  });
+  if (!demandes.length) return null;
+  return (
+    <section className="card-soft mb-4 overflow-hidden" aria-label="Demandes à valider">
+      <h2 className="bg-gold-soft px-5 py-3 font-semibold text-gold-foreground">
+        {demandes.length > 1 ? `${demandes.length} demandes à valider` : "1 demande à valider"}
+      </h2>
+      <ul className="divide-y divide-border">
+        {demandes.map((d) => (
+          <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+            <div className="min-w-48 flex-1">
+              <p className="font-medium">{d.clients?.nom ?? "Client"}</p>
+              <p className="text-sm text-muted-foreground">
+                {d.prestations?.nom}, {dateFR(d.debut)} à {heureFR(d.debut)}
+              </p>
+              {d.clients?.telephone && (
+                <a href={`tel:${d.clients.telephone}`} className="text-sm underline">
+                  {d.clients.telephone}
+                </a>
+              )}
+            </div>
+            <ReponseDemande rdvId={d.id} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -660,6 +755,18 @@ function DialogDetail({
   }
 
   async function changerStatut(statut: StatutRdv) {
+    // L'annulation passe par le serveur, qui prévient le client.
+    if (statut === "annule") {
+      if (!window.confirm("Annuler ce rendez-vous ?")) return;
+      try {
+        await deciderRdvFn({ data: { rdvId: rdv.id, decision: "annuler" } });
+        rafraichir();
+        onClose();
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Annulation impossible");
+      }
+      return;
+    }
     const { error } = await supabase.from("rdv").update({ statut }).eq("id", rdv.id);
     if (error) { toast.error(error.message); return; }
     rafraichir();
@@ -790,21 +897,28 @@ function DialogDetail({
                 />
               </div>
             </div>
-            <div className="space-y-2">
-              <Label>Statut</Label>
-              <div className="flex flex-wrap gap-2">
-                {STATUTS.map((s) => (
-                  <Button
-                    key={s.value}
-                    size="sm"
-                    variant={rdv.statut === s.value ? "default" : "outline"}
-                    onClick={() => changerStatut(s.value)}
-                  >
-                    {s.label}
-                  </Button>
-                ))}
+            {rdv.statut === "en_attente_validation" ? (
+              <div className="space-y-2 rounded-xl bg-gold-soft p-4">
+                <p className="text-sm font-medium">Ce client attend votre réponse.</p>
+                <ReponseDemande rdvId={rdv.id} onFait={onClose} />
               </div>
-            </div>
+            ) : (
+              <div className="space-y-2">
+                <Label>Statut</Label>
+                <div className="flex flex-wrap gap-2">
+                  {STATUTS.map((s) => (
+                    <Button
+                      key={s.value}
+                      size="sm"
+                      variant={rdv.statut === s.value ? "default" : "outline"}
+                      onClick={() => changerStatut(s.value)}
+                    >
+                      {s.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
             {heuresAvant > 0 && heuresAvant < delaiAnnulation && (
               <p className="text-sm text-destructive">
                 Annulation hors délai ({delaiAnnulation} h) : l'acompte reste dû.

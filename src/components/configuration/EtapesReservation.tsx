@@ -7,7 +7,7 @@ import { NotificationsReservations } from "@/components/NotificationsReservation
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { dureeFR, normaliserLien } from "@/lib/configuration";
+import { dureeFR, normaliserLien, PREAVIS, premierInstantReservable } from "@/lib/configuration";
 import { etatDroitsFn } from "@/lib/droits.functions";
 import {
   dateISO,
@@ -29,6 +29,171 @@ const DELAIS = [
   { h: 72, titre: "3 jours avant" },
 ];
 
+/**
+ * Enregistre des réglages récents. Sans changement, on n'écrit rien : l'assistant
+ * reste utilisable même si la base n'a pas encore reçu ces colonnes.
+ */
+async function enregistrerRegle(
+  salonId: string,
+  valeurs: { delai_reservation_min?: number; validation_manuelle?: boolean },
+) {
+  const { error } = await supabase
+    .from("parametres_salon")
+    .upsert({ salon_id: salonId, ...valeurs });
+  if (error?.code === "PGRST204" || error?.code === "42703")
+    throw new Error(
+      "Ce réglage n'est pas encore disponible. Gardez le choix actuel pour continuer.",
+    );
+  if (error) throw error;
+}
+
+const momentCourt = (d: Date) => {
+  const heure = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const ecart = Math.round(
+    (new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000,
+  );
+  const jour =
+    ecart === 0
+      ? "aujourd'hui"
+      : ecart === 1
+        ? "demain"
+        : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  return `${jour} à ${heure}`;
+};
+
+export function EtapeDelai({
+  salonId,
+  suivant,
+  precedent,
+  parametres,
+}: PropsEtape & { parametres: Parametres | null }) {
+  const queryClient = useQueryClient();
+  const actuel = parametres?.delai_reservation_min ?? 0;
+  const [preavis, setPreavis] = useState(actuel);
+  const maintenant = new Date();
+  const choix = PREAVIS.some((p) => p.min === actuel)
+    ? PREAVIS
+    : [{ min: actuel, titre: `${dureeFR(actuel)} avant` }, ...PREAVIS];
+  return (
+    <Ecran
+      surtitre="Vos prestations sont prêtes. Fixons vos règles."
+      question="Combien de temps à l'avance faut-il réserver ?"
+      aide="Pour ne pas découvrir un client qui arrive dans un quart d'heure."
+      suivant={suivant}
+      precedent={precedent}
+      onSuivant={async () => {
+        if (preavis === actuel) return;
+        await enregistrerRegle(salonId, { delai_reservation_min: preavis });
+        await queryClient.invalidateQueries({ queryKey: ["contexte"] });
+      }}
+    >
+      <div className="grid grid-cols-2 gap-2">
+        {choix.map((p) => (
+          <Choix
+            key={p.min}
+            titre={p.titre}
+            actif={preavis === p.min}
+            onClick={() => setPreavis(p.min)}
+          />
+        ))}
+      </div>
+      <div className="mt-4 rounded-xl bg-gold-soft p-4 text-gold-foreground" aria-live="polite">
+        <p className="text-sm">
+          Exemple : il est{" "}
+          {maintenant.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}, un
+          client ouvre votre page. Il peut réserver au plus tôt
+        </p>
+        <p className="mt-1 text-lg font-semibold first-letter:uppercase">
+          {momentCourt(premierInstantReservable(maintenant, preavis))}
+        </p>
+        <p className="mt-1 text-sm">si vous êtes ouvert à cette heure-là.</p>
+      </div>
+    </Ecran>
+  );
+}
+
+export function EtapeValidation({
+  salonId,
+  suivant,
+  precedent,
+  parametres,
+  prestations,
+}: PropsEtape & { parametres: Parametres | null; prestations: Prestation[] }) {
+  const queryClient = useQueryClient();
+  const actuel = parametres?.validation_manuelle ?? false;
+  const [manuelle, setManuelle] = useState(actuel);
+  const [reponse, setReponse] = useState<"oui" | "non" | null>(null);
+  const exemple = prestations[0]?.nom ?? "une prestation";
+  return (
+    <Ecran
+      question="Qui confirme les rendez-vous ?"
+      aide="Dans les deux cas, le créneau est bloqué dès que le client réserve : personne d'autre ne peut le prendre."
+      suivant={suivant}
+      precedent={precedent}
+      onSuivant={async () => {
+        if (manuelle === actuel) return;
+        await enregistrerRegle(salonId, { validation_manuelle: manuelle });
+        await queryClient.invalidateQueries({ queryKey: ["contexte"] });
+      }}
+    >
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Choix
+          titre="Confirmation immédiate"
+          detail="Le rendez-vous est confirmé tout seul"
+          actif={!manuelle}
+          onClick={() => setManuelle(false)}
+        />
+        <Choix
+          titre="Je valide chaque demande"
+          detail="Vous acceptez ou refusez"
+          actif={manuelle}
+          onClick={() => setManuelle(true)}
+        />
+      </div>
+      <div className="mt-4 space-y-3 rounded-xl border border-border bg-card p-4">
+        <p className="text-sm text-muted-foreground">
+          Exemple : Claire réserve « {exemple} » demain à 10:00.
+        </p>
+        {!manuelle ? (
+          <p>
+            Claire voit « Rendez-vous confirmé ». Il apparaît dans votre agenda, vous n'avez rien à
+            faire.
+          </p>
+        ) : reponse === null ? (
+          <>
+            <p>Claire voit « Demande envoyée ». Dans votre agenda, vous répondez :</p>
+            <div className="flex gap-2">
+              <Button type="button" onClick={() => setReponse("oui")}>
+                Accepter
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setReponse("non")}>
+                Refuser
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p role="status">
+              {reponse === "oui"
+                ? "Le rendez-vous de Claire est confirmé."
+                : "La demande est annulée et le créneau de 10:00 redevient libre pour les autres clients."}
+            </p>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setReponse(null)}>
+              Revoir l'exemple
+            </Button>
+          </>
+        )}
+      </div>
+      {manuelle && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Répondez vite : sans réponse, le créneau reste bloqué. Si vous demandez un acompte, c'est
+          le paiement qui confirme le rendez-vous.
+        </p>
+      )}
+    </Ecran>
+  );
+}
+
 export function EtapeAnnulation({
   salonId,
   suivant,
@@ -42,7 +207,6 @@ export function EtapeAnnulation({
     : [{ h: delai, titre: `${delai} heures avant` }, ...DELAIS];
   return (
     <Ecran
-      surtitre="Vos prestations sont prêtes. Fixons vos règles."
       question="Jusqu'à quand un client peut-il annuler en ligne ?"
       aide="Passé ce délai, il doit vous appeler."
       suivant={suivant}

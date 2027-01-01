@@ -41,7 +41,7 @@ import { etatDroitsFn } from "@/lib/droits.functions";
 import { Lock } from "lucide-react";
 import { ChampLogo } from "@/components/ChampLogo";
 import { NotificationsReservations } from "@/components/NotificationsReservations";
-import { COULEURS } from "@/lib/configuration";
+import { COULEURS, PREAVIS } from "@/lib/configuration";
 import { GestionPhotos } from "@/components/GestionPhotos";
 import { localiserMonSalonFn } from "@/lib/salon.functions";
 import { CATEGORIES, type CategorieSalon } from "@/lib/categories";
@@ -1063,12 +1063,18 @@ function OngletReservation() {
   const [type, setType] = useState<"montant" | "pourcentage">("pourcentage");
   const [valeur, setValeur] = useState(0);
   const [delai, setDelai] = useState(24);
+  const [preavis, setPreavis] = useState(0);
+  const [manuelle, setManuelle] = useState(false);
+  // Réglages récents : ignorés tant que la base ne les connaît pas.
+  const reglesDisponibles = ctx?.parametres?.delai_reservation_min !== undefined;
 
   useEffect(() => {
     if (ctx?.parametres) {
       setType(ctx.parametres.acompte_type);
       setValeur(Number(ctx.parametres.acompte_valeur));
       setDelai(ctx.parametres.delai_annulation_h);
+      setPreavis(ctx.parametres.delai_reservation_min ?? 0);
+      setManuelle(ctx.parametres.validation_manuelle ?? false);
     }
   }, [ctx?.parametres]);
 
@@ -1079,6 +1085,9 @@ function OngletReservation() {
       acompte_type: type,
       acompte_valeur: valeur,
       delai_annulation_h: delai,
+      ...(reglesDisponibles
+        ? { delai_reservation_min: preavis, validation_manuelle: manuelle }
+        : {}),
     });
     if (error) {
       toast.error(error.message);
@@ -1136,6 +1145,37 @@ function OngletReservation() {
             />
           </div>
         </div>
+        {reglesDisponibles && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>Délai minimum pour réserver</Label>
+              <Select value={String(preavis)} onValueChange={(v) => setPreavis(Number(v))}>
+                <SelectTrigger aria-label="Délai minimum pour réserver">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(PREAVIS.some((p) => p.min === preavis)
+                    ? PREAVIS
+                    : [{ min: preavis, titre: `${preavis} min avant` }, ...PREAVIS]
+                  ).map((p) => (
+                    <SelectItem key={p.min} value={String(p.min)}>
+                      {p.titre}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="r-valid">Validation des demandes</Label>
+              <div className="flex min-h-9 items-center gap-3">
+                <Switch id="r-valid" checked={manuelle} onCheckedChange={setManuelle} />
+                <span className="text-sm">
+                  {manuelle ? "J'accepte ou refuse chaque demande" : "Confirmation immédiate"}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
         <Button onClick={enregistrer}>Enregistrer</Button>
       </div>
     </div>

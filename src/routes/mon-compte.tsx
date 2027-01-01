@@ -42,6 +42,7 @@ export const Route = createFileRoute("/mon-compte")({
 const LIBELLES: Record<string, string> = {
   a_venir: "Confirmé",
   en_attente_paiement: "En attente de paiement",
+  en_attente_validation: "En attente du salon",
   venu: "Terminé",
   no_show: "Non honoré",
   annule: "Annulé",

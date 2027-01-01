@@ -12,6 +12,8 @@ export const ETAPES = [
   { id: "photos", chapitre: 0 },
   { id: "prestations", chapitre: 1 },
   { id: "equipe", chapitre: 1 },
+  { id: "delai", chapitre: 2 },
+  { id: "validation", chapitre: 2 },
   { id: "annulation", chapitre: 2 },
   { id: "acompte", chapitre: 2 },
   { id: "notifications", chapitre: 2 },
@@ -66,6 +68,23 @@ export function dureeFR(min: number): string {
   const m = min % 60;
   if (!h) return `${m} min`;
   return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
+}
+
+/** Délais minimum proposés entre la réservation et le rendez-vous, en minutes. */
+export const PREAVIS = [
+  { min: 0, titre: "Aucun délai" },
+  { min: 60, titre: "1 heure avant" },
+  { min: 120, titre: "2 heures avant" },
+  { min: 240, titre: "4 heures avant" },
+  { min: 720, titre: "12 heures avant" },
+  { min: 1440, titre: "24 heures avant" },
+  { min: 2880, titre: "48 heures avant" },
+];
+
+/** Premier quart d'heure réservable si un client ouvre la page à l'instant donné. */
+export function premierInstantReservable(maintenant: Date, preavisMin: number): Date {
+  const quart = 15 * 60_000;
+  return new Date(Math.ceil((maintenant.getTime() + preavisMin * 60_000) / quart) * quart);
 }
 
 /** Lit un prix saisi à la française (« 45,50 »). Null si ce n'est pas un prix. */

@@ -427,6 +427,12 @@ function PageReservation() {
                 ? ` · ${contexte.employes.find((e) => e.id === employeId)?.nom}`
                 : ` · ${contexte.employes.find((e) => e.id === creneau.employe_id)?.nom ?? "praticien disponible"}`}
             </p>
+            {acompte === 0 && contexte.validation_manuelle && (
+              <p className="border-t border-border pt-2">
+                {contexte.salon.nom} confirme chaque demande. Le créneau vous est réservé en
+                attendant sa réponse.
+              </p>
+            )}
             {acompte > 0 && (
               <p className="border-t border-border pt-2 font-medium">
                 Acompte à régler pour confirmer : {euro(acompte)}
@@ -572,7 +578,9 @@ function PageReservation() {
                     <Check className="mr-2 h-4 w-4" />
                     {acompte > 0
                       ? `Payer l'acompte de ${euro(acompte)}`
-                      : "Confirmer le rendez-vous"}
+                      : contexte.validation_manuelle
+                        ? "Envoyer ma demande"
+                        : "Confirmer le rendez-vous"}
                   </Button>
                   <p className="text-xs text-muted-foreground">
                     Le rendez-vous reste rattaché à votre nom et à votre téléphone.

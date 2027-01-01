@@ -122,8 +122,8 @@ export const verifierAcompteFn = createServerFn({ method: "POST" })
       if (error) return { statut: rdv.statut, paye: false };
       // Webhook et retour client se croisent : seul celui qui confirme prévient la pro.
       if (confirmes?.length) {
-        const { notifierRdvEnLigne } = await import("./push.server");
-        await notifierRdvEnLigne(data.token, "nouveau");
+        const { annoncerRdv } = await import("./annonces.server");
+        await annoncerRdv(data.token, "confirme");
       }
       return { statut: "a_venir", paye: true };
     } catch {

@@ -53,6 +53,7 @@ function Coquille({ children }: { children: React.ReactNode }) {
 const LIBELLES: Record<string, string> = {
   a_venir: "Confirmé",
   en_attente_paiement: "En attente de paiement de l'acompte",
+  en_attente_validation: "En attente de la réponse du salon",
   venu: "Terminé",
   no_show: "Non honoré",
   annule: "Annulé",
@@ -122,7 +123,7 @@ function PageConfirmation() {
           {annule ? (
             <XCircle className="mt-1 h-6 w-6 text-muted-foreground" />
           ) : (
-            <CalendarCheck className="mt-1 h-6 w-6 text-gold-foreground" />
+            <CalendarCheck className="mt-1 h-6 w-6 shrink-0 text-gold-foreground" />
           )}
           <div>
             <h1 className="text-xl font-semibold">
@@ -130,9 +131,17 @@ function PageConfirmation() {
                 ? "Rendez-vous annulé"
                 : recap.statut === "en_attente_paiement"
                   ? "Rendez-vous en attente de paiement"
+                  : recap.statut === "en_attente_validation"
+                    ? "Demande envoyée"
                   : "Rendez-vous confirmé"}
             </h1>
             <p className="text-sm text-muted-foreground">{recap.salon.nom}</p>
+            {recap.statut === "en_attente_validation" && (
+              <p className="mt-2 text-sm">
+                Votre créneau est réservé en attendant la réponse du salon. Gardez cette page : elle
+                affichera « Rendez-vous confirmé » dès qu'il aura accepté.
+              </p>
+            )}
           </div>
         </div>
 

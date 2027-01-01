@@ -88,16 +88,25 @@ function Bienvenue() {
       const user = userData.user;
       if (!user) throw new Error("Session expirée");
 
-      const { data: salon, error } = await supabase
+      // Une création interrompue (réseau coupé) est reprise : un compte n'a qu'un salon.
+      const { data: commence } = await supabase
         .from("salons")
-        .insert({
-          nom: nomSalon.trim(),
-          adresse: adresse.trim(),
-          telephone: telephone.trim(),
-          gerant_user_id: user.id,
-        })
-        .select()
-        .single();
+        .select("*")
+        .eq("gerant_user_id", user.id)
+        .limit(1)
+        .maybeSingle();
+      const infos = {
+        nom: nomSalon.trim(),
+        adresse: adresse.trim(),
+        telephone: telephone.trim(),
+      };
+      const { data: salon, error } = commence
+        ? await supabase.from("salons").update(infos).eq("id", commence.id).select().single()
+        : await supabase
+            .from("salons")
+            .insert({ ...infos, gerant_user_id: user.id })
+            .select()
+            .single();
       if (error) throw error;
 
       const { error: eEmp } = await supabase.from("employes").insert({

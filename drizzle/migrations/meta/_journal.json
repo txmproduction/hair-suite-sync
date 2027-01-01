@@ -43,6 +43,13 @@
       "when": 1797808018660,
       "tag": "0005_photos_salon_gerant_stockage",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798834000000,
+      "tag": "0006_proteger_abonnement_et_regles_reservation",
+      "breakpoints": true
     }
   ]
 }

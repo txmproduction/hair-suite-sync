@@ -8,6 +8,7 @@ import {
   dureeFR,
   erreurHoraires,
   lirePrix,
+  premierInstantReservable,
   normaliserLien,
   semaineComplete,
   suggestionsPrestations,
@@ -74,5 +75,11 @@ describe("assistant de configuration", () => {
     const idees = suggestionsPrestations("massage", ["drainage lymphatique"]);
     assert.ok(idees.includes("Massage relaxant"));
     assert.ok(!idees.includes("Drainage lymphatique"));
+  });
+
+  test("calcule le premier créneau possible selon le préavis", () => {
+    const t = new Date("2027-01-01T20:59:10Z");
+    assert.equal(premierInstantReservable(t, 0).toISOString(), "2027-01-01T21:00:00.000Z");
+    assert.equal(premierInstantReservable(t, 1440).toISOString(), "2027-01-02T21:00:00.000Z");
   });
 });

@@ -23,6 +23,8 @@ export type SalonPublicData = {
     valeur: number;
     delai_annulation_h: number;
   };
+  delai_reservation_min: number;
+  validation_manuelle: boolean;
 };
 
 export type JourCreneauxData = {
