@@ -1,5 +1,6 @@
 /** Traitement serveur des événements Stripe Billing (abonnements HairTrack). */
 import type { StripeEnv } from "@/lib/stripe.server";
+import { PLANS } from "@/lib/plans";
 
 const ACCES_COMPLET = new Set(["active", "trialing", "past_due"]);
 
@@ -37,8 +38,14 @@ export async function enregistrerAbonnement(subscription: any, env: StripeEnv) {
     console.log("Abonnement Stripe sans salon_id, ignoré:", subscription?.id);
     return;
   }
-  const plan = subscription?.metadata?.plan === "premium" ? "premium" : "essentiel";
   const item = subscription?.items?.data?.[0];
+  // Le tarif payé fait foi : après un changement de formule depuis le portail Stripe,
+  // les métadonnées gardent l'ancienne.
+  const paye = PLANS.find(
+    (p) => p.lookupKey === item?.price?.lookup_key || p.prixCentimes === item?.price?.unit_amount,
+  );
+  const plan =
+    paye?.id ?? (subscription?.metadata?.plan === "premium" ? "premium" : "essentiel");
   const fin = iso(item?.current_period_end ?? subscription?.current_period_end);
   const statut = String(subscription?.status ?? "active");
 

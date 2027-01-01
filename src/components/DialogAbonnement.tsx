@@ -23,13 +23,12 @@ export function DialogAbonnement({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Lock className="h-4 w-4 text-gold-foreground" />
-            Fonctionnalité réservée à l'abonnement complet
+            {contenu?.titre}
           </DialogTitle>
         </DialogHeader>
-        <p className="text-sm font-medium">{contenu?.titre}</p>
         <p className="text-sm text-muted-foreground">{contenu?.texte}</p>
         <ul className="mt-1 space-y-2 text-sm">
-          {["Collaborateurs illimités", "Rendez-vous illimités", "Acompte en ligne à la réservation"].map(
+          {["Acompte payé à la réservation", "Collaborateurs illimités", "Suivi mensuel détaillé"].map(
             (f) => (
               <li key={f} className="flex gap-2">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-gold-foreground" />
@@ -40,7 +39,7 @@ export function DialogAbonnement({
         </ul>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button asChild onClick={onClose}>
-            <Link to="/abonnement">Passer à l'abonnement</Link>
+            <Link to="/abonnement">Voir les formules</Link>
           </Button>
           <Button variant="ghost" onClick={onClose}>
             Plus tard

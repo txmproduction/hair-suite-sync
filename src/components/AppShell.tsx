@@ -113,7 +113,7 @@ export function AppShell({
             {essai.joursRestants > 1 ? "s" : ""}
           </span>
           <Link to="/abonnement" className="underline">
-            Voir ce qui est inclus dans l'abonnement complet
+            Comparer les formules
           </Link>
         </div>
       )}

@@ -133,7 +133,9 @@ function Agenda() {
   const titreJour =
     vue === "jour"
       ? jour.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
-      : `Semaine du ${jour.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
+      : `Du ${jour.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} au ${new Date(
+          finPeriode.getTime() - 12 * 3_600_000,
+        ).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}`;
 
   return (
     <AppShell>
@@ -175,7 +177,7 @@ function Agenda() {
             Aujourd'hui
           </Button>
         </div>
-        <h1 className="text-lg font-semibold capitalize">{titreJour}</h1>
+        <h1 className="text-lg font-semibold first-letter:uppercase">{titreJour}</h1>
         <div className="ml-auto flex items-center gap-2">
           {vue === "semaine" && (
             <Select
@@ -201,7 +203,15 @@ function Agenda() {
             onValueChange={(v) => {
               const next = v as "jour" | "semaine";
               setVue(next);
-              if (next === "semaine") setJour(debutSemaineLocal(jour));
+              if (next === "semaine") {
+                setJour(debutSemaineLocal(jour));
+                return;
+              }
+              // Retour à la journée : aujourd'hui s'il est dans la semaine affichée,
+              // et non le lundi.
+              const ajd = new Date();
+              ajd.setHours(0, 0, 0, 0);
+              if (ajd >= jour && ajd < finPeriode) setJour(ajd);
             }}
           >
             <TabsList>
@@ -231,9 +241,19 @@ function Agenda() {
               ))}
             </div>
             {colonnes.map((col, ci) => (
-              <div key={`${col.id}-${ci}`} className="w-40 shrink-0 border-l border-border px-1">
+              <div
+                key={`${col.id}-${ci}`}
+                ref={vue === "semaine" && estAujourdhui(col.date) ? montrerColonne : undefined}
+                className="w-40 shrink-0 border-l border-border px-1"
+              >
                 <div className="sticky top-0 mb-1 truncate pb-2 text-center text-sm font-medium capitalize">
-                  {col.libelle}
+                  {vue === "semaine" && estAujourdhui(col.date) ? (
+                    <span className="rounded-full bg-foreground px-3 py-1 text-background">
+                      {col.libelle}
+                    </span>
+                  ) : (
+                    col.libelle
+                  )}
                 </div>
                 <div className="relative">
                   {creneaux.map((m) => (
@@ -460,6 +480,14 @@ function DemandesAValider({ salonId }: { salonId: string }) {
       </ul>
     </section>
   );
+}
+
+const estAujourdhui = (d: Date) => dateISO(d) === dateISO(new Date());
+
+/** Sur téléphone la semaine déborde : on amène la colonne du jour à l'écran. */
+function montrerColonne(el: HTMLDivElement | null) {
+  const zone = el?.closest(".overflow-x-auto");
+  if (el && zone) zone.scrollLeft = Math.max(0, el.offsetLeft - zone.clientWidth / 2 + 80);
 }
 
 function debutSemaineLocal(d: Date) {

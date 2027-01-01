@@ -30,8 +30,10 @@ import { CHAPITRES, estEtape, ETAPES, type EtapeId } from "@/lib/configuration";
 import { useEmployes, useHorairesSalon, usePrestations } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/configuration")({
-  validateSearch: (search: Record<string, unknown>): { etape?: EtapeId } =>
-    estEtape(search["etape"]) ? { etape: search["etape"] } : {},
+  validateSearch: (search: Record<string, unknown>): { etape?: EtapeId; retour?: true } =>
+    estEtape(search["etape"])
+      ? { etape: search["etape"], ...(search["retour"] ? { retour: true } : {}) }
+      : {},
   head: () => ({ meta: [{ title: "Configurer mon espace | HairTrack" }] }),
   component: Configuration,
 });
@@ -49,7 +51,7 @@ function lireReprise(salonId: string): EtapeId | null {
 
 function Configuration() {
   const navigate = useNavigate();
-  const { etape = "accueil" } = Route.useSearch();
+  const { etape = "accueil", retour = false } = Route.useSearch();
   const { data: ctx } = useContexte();
   const { data: essai } = useEtatEssai();
   const salon = ctx?.salon;
@@ -82,7 +84,13 @@ function Configuration() {
   const chapitre = ETAPES[index]?.chapitre ?? 0;
   const aller = (id: EtapeId) => void navigate({ to: "/configuration", search: { etape: id } });
   const suivant = () => aller(ETAPES[Math.min(index + 1, ETAPES.length - 1)]!.id);
-  const precedent = () => aller(ETAPES[Math.max(index - 1, 0)]!.id);
+  const precedent = () => {
+    const id = ETAPES[Math.max(index - 1, 0)]!.id;
+    void navigate({
+      to: "/configuration",
+      search: { etape: id, ...(id === "visite" ? { retour: true } : {}) },
+    });
+  };
 
   function contenu() {
     if (!salon || !moi || !horaires || !prestations || !employes) return null;
@@ -147,13 +155,7 @@ function Configuration() {
       case "delai":
         return <EtapeDelai {...commun} parametres={ctx?.parametres ?? null} />;
       case "validation":
-        return (
-          <EtapeValidation
-            {...commun}
-            parametres={ctx?.parametres ?? null}
-            prestations={prestations.filter((p) => p.actif)}
-          />
-        );
+        return <EtapeValidation {...commun} parametres={ctx?.parametres ?? null} />;
       case "annulation":
         return <EtapeAnnulation {...commun} parametres={ctx?.parametres ?? null} />;
       case "acompte":
@@ -185,6 +187,7 @@ function Configuration() {
             precedent={precedent}
             prestations={prestations.filter((p) => p.actif)}
             solo={employes.length < 2}
+            depuisLaFin={retour}
           />
         );
       case "fin":

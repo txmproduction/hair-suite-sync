@@ -296,7 +296,7 @@ function OngletEmployes() {
   // Limite d'essai atteinte : le bouton reste visible mais ouvre la fenêtre
   // de conversion (le refus réel est appliqué en base de données).
   const limiteAtteinte =
-    !!droits && !droits.accesComplet && droits.employesActifs >= droits.limiteEmployes;
+    !!droits && droits.limiteEmployes !== null && droits.employesActifs >= droits.limiteEmployes;
 
   async function ajouter(e: React.FormEvent) {
     e.preventDefault();
@@ -1191,7 +1191,7 @@ function SectionAcompte() {
   const actif = !!ctx?.parametres?.acompte_actif;
   const { data: droits } = useDroits();
   const abonnement = useDialogAbonnement();
-  const reserve = !!droits && !droits.accesComplet;
+  const reserve = !!droits && !droits.acomptesAutorises;
 
   const { data: banque } = useQuery({
     queryKey: ["coordonnees-bancaires", salonId],
@@ -1242,8 +1242,8 @@ function SectionAcompte() {
       void definirActif(false);
       return;
     }
-    // Acompte réservé à l'abonnement complet (refus également appliqué en base).
-    if (droits && !droits.accesComplet) {
+    // Acompte réservé à Premium (refus également appliqué en base).
+    if (droits && !droits.acomptesAutorises) {
       abonnement.ouvrir("HT_ACOMPTE_ABONNEMENT");
       return;
     }
@@ -1292,7 +1292,7 @@ function SectionAcompte() {
         Acompte en ligne
         {reserve && (
           <span className="flex items-center gap-1 rounded-full bg-gold-soft px-2 py-0.5 text-xs font-medium text-gold-foreground">
-            <Lock className="h-3 w-3" /> Abonnement complet
+            <Lock className="h-3 w-3" /> Premium
           </span>
         )}
       </h2>

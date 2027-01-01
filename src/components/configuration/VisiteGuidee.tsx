@@ -112,36 +112,43 @@ const RUBRIQUES = [
   },
 ];
 
+type Pas = { scene: number; phase: number };
+/** Dernière phase de chaque scène : l'exercice est alors réussi. */
+const DERNIERE_PHASE = [2, 1, 3, 0];
+const PARCOURS: Pas[] = DERNIERE_PHASE.flatMap((max, scene) =>
+  Array.from({ length: max + 1 }, (_, phase) => ({ scene, phase })),
+);
+
 export function VisiteGuidee({
   suivant,
   precedent,
   prestations,
   solo,
+  depuisLaFin,
 }: {
   suivant: () => void;
   precedent: () => void;
   prestations: Prestation[];
   solo: boolean;
+  /** Retour depuis l'écran final : on rouvre la dernière scène, pas la première. */
+  depuisLaFin: boolean;
 }) {
   const p = prestations[0];
   const exemple: Exemple = p
     ? { nom: p.nom, duree_min: p.duree_min, prix: Number(p.prix), couleur: p.couleur }
     : { nom: "Votre prestation", duree_min: 60, prix: 60, couleur: "#C9A227" };
 
-  const [scene, setScene] = useState(0);
-  const [fait, setFait] = useState(false);
-  const [phase, setPhase] = useState(0);
+  // Chaque appui est un pas : « Retour » défait le dernier, jamais toute la visite.
+  const [pas, setPas] = useState<Pas[]>(() => (depuisLaFin ? PARCOURS : [{ scene: 0, phase: 0 }]));
+  const { scene, phase } = pas[pas.length - 1] ?? { scene: 0, phase: 0 };
+  const fait = phase >= (DERNIERE_PHASE[scene] ?? 0);
+  const setPhase = (n: number) => setPas((l) => [...l, { scene, phase: n }]);
   const [vues, setVues] = useState<string[]>([]);
   const [rubrique, setRubrique] = useState<string | null>(null);
 
-  function allerScene(n: number) {
-    setScene(n);
-    setFait(false);
-    setPhase(0);
-  }
   const commun = {
-    suivant: () => (scene < 3 ? allerScene(scene + 1) : suivant()),
-    precedent: () => (scene > 0 ? allerScene(scene - 1) : precedent()),
+    suivant: () => (scene < 3 ? setPas((l) => [...l, { scene: scene + 1, phase: 0 }]) : suivant()),
+    precedent: () => (pas.length > 1 ? setPas((l) => l.slice(0, -1)) : precedent()),
     bloque: !fait,
     passer: fait ? undefined : "Passer",
   };
@@ -184,7 +191,6 @@ export function VisiteGuidee({
               className="w-full ring-2 ring-gold ring-offset-2"
               onClick={() => {
                 setPhase(2);
-                setFait(true);
               }}
             >
               Enregistrer le rendez-vous
@@ -222,7 +228,6 @@ export function VisiteGuidee({
             className="mb-4 w-full ring-2 ring-gold ring-offset-2"
             onClick={() => {
               setPhase(1);
-              setFait(true);
             }}
           >
             Simuler une réservation
@@ -298,7 +303,6 @@ export function VisiteGuidee({
                     className="h-12"
                     onClick={() => {
                       setPhase(3);
-                      setFait(true);
                     }}
                   >
                     {m.label}
@@ -323,8 +327,8 @@ export function VisiteGuidee({
     <Ecran
       key="s3"
       {...commun}
-      bloque={vues.length === 0}
-      passer={vues.length ? undefined : "Passer"}
+      bloque={vues.length === 0 && !depuisLaFin}
+      passer={vues.length || depuisLaFin ? undefined : "Passer"}
       surtitre={surtitre(4)}
       question="Où trouver quoi ?"
       aide="Touchez une rubrique du menu pour savoir à quoi elle sert."

@@ -117,17 +117,13 @@ export function EtapeValidation({
   suivant,
   precedent,
   parametres,
-  prestations,
-}: PropsEtape & { parametres: Parametres | null; prestations: Prestation[] }) {
+}: PropsEtape & { parametres: Parametres | null }) {
   const queryClient = useQueryClient();
   const actuel = parametres?.validation_manuelle ?? false;
   const [manuelle, setManuelle] = useState(actuel);
-  const [reponse, setReponse] = useState<"oui" | "non" | null>(null);
-  const exemple = prestations[0]?.nom ?? "une prestation";
   return (
     <Ecran
-      question="Qui confirme les rendez-vous ?"
-      aide="Dans les deux cas, le créneau est bloqué dès que le client réserve : personne d'autre ne peut le prendre."
+      question="Quand un client réserve, que se passe-t-il ?"
       suivant={suivant}
       precedent={precedent}
       onSuivant={async () => {
@@ -136,60 +132,26 @@ export function EtapeValidation({
         await queryClient.invalidateQueries({ queryKey: ["contexte"] });
       }}
     >
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2">
         <Choix
-          titre="Confirmation immédiate"
-          detail="Le rendez-vous est confirmé tout seul"
+          titre="C'est confirmé tout de suite"
+          detail="Vous n'avez rien à faire. Le plus simple."
           actif={!manuelle}
           onClick={() => setManuelle(false)}
         />
         <Choix
-          titre="Je valide chaque demande"
-          detail="Vous acceptez ou refusez"
+          titre="Je réponds oui ou non à chaque fois"
+          detail="Le client attend votre réponse. Vous la donnez depuis l'agenda."
           actif={manuelle}
           onClick={() => setManuelle(true)}
         />
       </div>
-      <div className="mt-4 space-y-3 rounded-xl border border-border bg-card p-4">
-        <p className="text-sm text-muted-foreground">
-          Exemple : Claire réserve « {exemple} » demain à 10:00.
+      <div className="mt-6" aria-live="polite">
+        <p className="text-sm text-muted-foreground">Juste après, votre client voit :</p>
+        <p className="mt-2 rounded-xl border border-border bg-card p-4 text-lg font-semibold">
+          {manuelle ? "Demande envoyée, le salon va vous répondre" : "Rendez-vous confirmé"}
         </p>
-        {!manuelle ? (
-          <p>
-            Claire voit « Rendez-vous confirmé ». Il apparaît dans votre agenda, vous n'avez rien à
-            faire.
-          </p>
-        ) : reponse === null ? (
-          <>
-            <p>Claire voit « Demande envoyée ». Dans votre agenda, vous répondez :</p>
-            <div className="flex gap-2">
-              <Button type="button" onClick={() => setReponse("oui")}>
-                Accepter
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setReponse("non")}>
-                Refuser
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p role="status">
-              {reponse === "oui"
-                ? "Le rendez-vous de Claire est confirmé."
-                : "La demande est annulée et le créneau de 10:00 redevient libre pour les autres clients."}
-            </p>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setReponse(null)}>
-              Revoir l'exemple
-            </Button>
-          </>
-        )}
       </div>
-      {manuelle && (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Répondez vite : sans réponse, le créneau reste bloqué. Si vous demandez un acompte, c'est
-          le paiement qui confirme le rendez-vous.
-        </p>
-      )}
     </Ecran>
   );
 }
@@ -261,7 +223,7 @@ export function EtapeAcompte({
   const [iban, setIban] = useState("");
   const [bic, setBic] = useState("");
 
-  const reserve = !!droits && !droits.accesComplet;
+  const reserve = !!droits && !droits.acomptesAutorises;
   const saisirBanque = !banque || modifierBanque;
   const montant = Number(valeur.replace(",", "."));
   const exemple = prestations[0];
@@ -316,12 +278,12 @@ export function EtapeAcompte({
         />
         <Choix
           titre="Oui"
-          detail={reserve ? "Avec l'abonnement complet" : "Payé par carte en ligne"}
+          detail={reserve ? "Avec la formule Premium" : "Payé par carte en ligne"}
           actif={actif}
           onClick={() => {
             if (reserve)
               toast.message(
-                "L'acompte s'active avec l'abonnement complet, depuis l'onglet Abonnement.",
+                "L'acompte fait partie de la formule Premium. Vous pourrez l'activer plus tard.",
               );
             else setActif(true);
           }}
@@ -360,6 +322,12 @@ export function EtapeAcompte({
             <p className="text-sm text-muted-foreground">
               Exemple : pour « {exemple.nom} » à {euro(Number(exemple.prix))}, votre client paie{" "}
               {euro(acompteExemple)} en ligne.
+            </p>
+          )}
+          {parametres?.validation_manuelle && (
+            <p className="rounded-xl bg-gold-soft p-4 text-sm text-gold-foreground">
+              Avec un acompte, le rendez-vous est confirmé dès que le client a payé. Vous n'aurez
+              pas à répondre oui ou non.
             </p>
           )}
           <div className="space-y-4 rounded-xl border border-border bg-card p-4">
@@ -613,29 +581,28 @@ export function EtapeOuverture({
         <div className="mt-4 rounded-xl bg-gold-soft p-4" aria-live="polite">
           {isFetching ? (
             <p className="flex items-center gap-2 text-sm">
-              <Loader2 className="h-4 w-4 animate-spin" /> Nous vérifions vos créneaux…
+              <Loader2 className="h-4 w-4 animate-spin" /> Nous cherchons votre prochaine heure
+              libre…
             </p>
           ) : isError ? (
             <div className="space-y-2 text-sm">
-              <p>La vérification des créneaux n'a pas abouti.</p>
+              <p>La vérification n'a pas abouti.</p>
               <Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>
                 Réessayer
               </Button>
             </div>
           ) : premier ? (
             <>
-              <p className="text-sm">
-                Premier créneau proposé pour « {longue.nom} » ({dureeFR(longue.duree_min)})
-              </p>
+              <p className="text-sm">Nous avons vérifié : votre prochaine heure libre est</p>
               <p className="mt-1 text-lg font-semibold first-letter:uppercase">{quand(premier)}</p>
             </>
           ) : (
             <div className="space-y-2 text-sm">
               <p className="font-medium">
-                Aucun créneau libre sur 14 jours pour « {longue.nom} » ({dureeFR(longue.duree_min)}
-                ).
+                Il n'y a aucune heure libre ces 14 prochains jours pour votre prestation la plus
+                longue, « {longue.nom} » ({dureeFR(longue.duree_min)}).
               </p>
-              <p>Vos journées sont peut-être trop courtes pour cette durée, ou déjà complètes.</p>
+              <p>Allongez vos journées ou raccourcissez cette prestation.</p>
               <Button type="button" size="sm" variant="outline" onClick={() => aller("horaires")}>
                 Revoir mes horaires
               </Button>

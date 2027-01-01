@@ -4,6 +4,7 @@ import { AppShell, useContexte } from "@/components/AppShell";
 import { useEmployes, useEncaissements } from "@/lib/queries";
 import { debutSemaine, euro, MOYENS } from "@/lib/hairtrack";
 import { Button } from "@/components/ui/button";
+import { SuiviMensuel } from "@/components/SuiviMensuel";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 
@@ -119,6 +120,7 @@ function Statistiques() {
   const gerant = ctx?.employe?.role === "gerant";
   const [periode, setPeriode] = useState<Periode>("jour");
   const [decalage, setDecalage] = useState(0);
+  const [vue, setVue] = useState<"suivi" | "caisse">("suivi");
 
   const [debut, fin] = useMemo(() => bornes(periode, decalage), [periode, decalage]);
   const [debutPrec, finPrec] = useMemo(() => bornes(periode, decalage - 1), [periode, decalage]);
@@ -148,7 +150,9 @@ function Statistiques() {
       if (!lignes.length) map.set("Autre", (map.get("Autre") ?? 0) + Number(e.montant));
       for (const l of lignes) map.set(l.nom, (map.get(l.nom) ?? 0) + Number(l.prix));
     }
-    return [...map.entries()].map(([nom, total]) => ({ nom, total })).sort((a, b) => b.total - a.total);
+    return [...map.entries()]
+      .map(([nom, total]) => ({ nom, total }))
+      .sort((a, b) => b.total - a.total);
   }, [actuels]);
 
   const parMoyen = MOYENS.map((m) => ({
@@ -207,56 +211,73 @@ function Statistiques() {
     <AppShell
       titre="Statistiques"
       action={
-        <Button variant="outline" onClick={exporterCSV}>
-          <Download className="mr-2 h-4 w-4" />
-          Export CSV
-        </Button>
+        vue === "caisse" ? (
+          <Button variant="outline" onClick={exporterCSV}>
+            <Download className="mr-2 h-4 w-4" />
+            Export CSV
+          </Button>
+        ) : undefined
       }
     >
-      <SelecteurPeriode
-        periode={periode}
-        setPeriode={setPeriode}
-        decalage={decalage}
-        setDecalage={setDecalage}
-        debut={debut}
-        fin={fin}
-      />
+      <Tabs value={vue} onValueChange={(v) => setVue(v as typeof vue)} className="mb-4">
+        <TabsList>
+          <TabsTrigger value="suivi">Suivi du mois</TabsTrigger>
+          <TabsTrigger value="caisse">Encaissements</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {vue === "suivi" ? (
+        salonId && <SuiviMensuel salonId={salonId} />
+      ) : (
+        <>
+          <SelecteurPeriode
+            periode={periode}
+            setPeriode={setPeriode}
+            decalage={decalage}
+            setDecalage={setDecalage}
+            debut={debut}
+            fin={fin}
+          />
 
+          <div className="mb-4 grid gap-4 sm:grid-cols-3">
+            <div className="card-soft p-5">
+              <p className="text-sm text-muted-foreground">Chiffre d'affaires</p>
+              <p className="mt-1 text-3xl font-semibold">{euro(total)}</p>
+              {evolution !== null && (
+                <p
+                  className={`mt-1 text-xs ${evolution >= 0 ? "text-gold-foreground" : "text-destructive"}`}
+                >
+                  {evolution >= 0 ? "+" : ""}
+                  {evolution.toFixed(0)} % vs période précédente
+                </p>
+              )}
+            </div>
+            <div className="card-soft p-5">
+              <p className="text-sm text-muted-foreground">Encaissements</p>
+              <p className="mt-1 text-3xl font-semibold">{actuels.length}</p>
+            </div>
+            <div className="card-soft p-5">
+              <p className="text-sm text-muted-foreground">Panier moyen</p>
+              <p className="mt-1 text-3xl font-semibold">
+                {euro(actuels.length ? total / actuels.length : 0)}
+              </p>
+            </div>
+          </div>
 
-      <div className="mb-4 grid gap-4 sm:grid-cols-3">
-        <div className="card-soft p-5">
-          <p className="text-sm text-muted-foreground">Chiffre d'affaires</p>
-          <p className="mt-1 text-3xl font-semibold">{euro(total)}</p>
-          {evolution !== null && (
-            <p
-              className={`mt-1 text-xs ${evolution >= 0 ? "text-gold-foreground" : "text-destructive"}`}
-            >
-              {evolution >= 0 ? "+" : ""}
-              {evolution.toFixed(0)} % vs période précédente
-            </p>
-          )}
-        </div>
-        <div className="card-soft p-5">
-          <p className="text-sm text-muted-foreground">Encaissements</p>
-          <p className="mt-1 text-3xl font-semibold">{actuels.length}</p>
-        </div>
-        <div className="card-soft p-5">
-          <p className="text-sm text-muted-foreground">Panier moyen</p>
-          <p className="mt-1 text-3xl font-semibold">
-            {euro(actuels.length ? total / actuels.length : 0)}
-          </p>
-        </div>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Repartition titre="Par employé" lignes={parEmploye.map((x) => ({ nom: x.nom, total: x.total }))} total={total} />
-        <Repartition titre="Par prestation" lignes={parPrestation} total={total} />
-        <Repartition
-          titre="Par moyen de paiement"
-          lignes={parMoyen.map((x) => ({ nom: x.label, total: x.total }))}
-          total={total}
-        />
-      </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Repartition
+              titre="Par employé"
+              lignes={parEmploye.map((x) => ({ nom: x.nom, total: x.total }))}
+              total={total}
+            />
+            <Repartition titre="Par prestation" lignes={parPrestation} total={total} />
+            <Repartition
+              titre="Par moyen de paiement"
+              lignes={parMoyen.map((x) => ({ nom: x.label, total: x.total }))}
+              total={total}
+            />
+          </div>
+        </>
+      )}
     </AppShell>
   );
 }

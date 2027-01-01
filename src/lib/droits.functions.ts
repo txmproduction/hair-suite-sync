@@ -1,26 +1,31 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { LIMITES_ESSAI } from "@/lib/droits";
+import { LIMITES_ESSAI, LIMITES_ESSENTIEL } from "@/lib/droits";
 
 export type EtatDroits = {
   /** Abonnement actif et compte non suspendu : aucune limite. */
   accesComplet: boolean;
   gerant: boolean;
+  formule: "essai" | "essentiel" | "premium";
   employesActifs: number;
-  limiteEmployes: number;
+  /** Null : illimité. */
+  limiteEmployes: number | null;
   rdvDuMois: number;
   limiteRdv: number;
   acomptesAutorises: boolean;
+  suiviDetaille: boolean;
 };
 
 const VIDE: EtatDroits = {
   accesComplet: false,
   gerant: false,
+  formule: "essai",
   employesActifs: 0,
   limiteEmployes: LIMITES_ESSAI.employes,
   rdvDuMois: 0,
   limiteRdv: LIMITES_ESSAI.rdvParMois,
   acomptesAutorises: false,
+  suiviDetaille: false,
 };
 
 /**
@@ -52,6 +57,16 @@ export const etatDroitsFn = createServerFn({ method: "GET" })
     const finMois = new Date(debutMois);
     finMois.setMonth(finMois.getMonth() + 1);
 
+    const { data: abo } = await context.supabase
+      .from("subscriptions")
+      .select("plan")
+      .eq("salon_id", employe.salon_id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    // Accès offert par HairTrack (sans abonnement enregistré) : traité comme Premium.
+    const formule = !accesComplet ? "essai" : abo?.plan === "essentiel" ? "essentiel" : "premium";
+
     const [{ count: employes }, { count: rdv }] = await Promise.all([
       context.supabase
         .from("employes")
@@ -71,9 +86,16 @@ export const etatDroitsFn = createServerFn({ method: "GET" })
       accesComplet,
       gerant: employe.role === "gerant",
       employesActifs: employes ?? 0,
-      limiteEmployes: LIMITES_ESSAI.employes,
+      formule,
+      limiteEmployes:
+        formule === "premium"
+          ? null
+          : formule === "essentiel"
+            ? LIMITES_ESSENTIEL.employes
+            : LIMITES_ESSAI.employes,
       rdvDuMois: rdv ?? 0,
       limiteRdv: LIMITES_ESSAI.rdvParMois,
-      acomptesAutorises: accesComplet,
+      acomptesAutorises: formule === "premium",
+      suiviDetaille: formule !== "essentiel",
     };
   });

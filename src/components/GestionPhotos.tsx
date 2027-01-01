@@ -158,7 +158,7 @@ export function GestionPhotos({ salonId }: { salonId: string }) {
             La première photo est la photo de couverture de votre page. {photos.length}/{MAX_PHOTOS}
           </p>
         </div>
-        <Button onClick={() => champ.current?.click()} disabled={occupe}>
+        <Button type="button" onClick={() => champ.current?.click()} disabled={occupe}>
           {occupe ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
@@ -209,7 +209,7 @@ export function GestionPhotos({ salonId }: { salonId: string }) {
               )}
               <div className="flex items-center justify-between gap-1 p-1">
                 <div className="flex">
-                  <Button
+                  <Button type="button"
                     variant="ghost"
                     size="icon"
                     disabled={occupe || i === 0}
@@ -218,7 +218,7 @@ export function GestionPhotos({ salonId }: { salonId: string }) {
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </Button>
-                  <Button
+                  <Button type="button"
                     variant="ghost"
                     size="icon"
                     disabled={occupe || i === photos.length - 1}
@@ -229,7 +229,7 @@ export function GestionPhotos({ salonId }: { salonId: string }) {
                   </Button>
                 </div>
                 <div className="flex">
-                  <Button
+                  <Button type="button"
                     variant="ghost"
                     size="icon"
                     disabled={occupe || i === 0}
@@ -238,7 +238,7 @@ export function GestionPhotos({ salonId }: { salonId: string }) {
                   >
                     <Star className="h-4 w-4" />
                   </Button>
-                  <Button
+                  <Button type="button"
                     variant="ghost"
                     size="icon"
                     disabled={occupe}

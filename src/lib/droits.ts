@@ -9,20 +9,22 @@ export const LIMITES_ESSAI = {
   acomptes: false,
 } as const;
 
+export const LIMITES_ESSENTIEL = { employes: 3 } as const;
+
 /** Codes d'erreur levés par les garde-fous de la base de données. */
 export const CODES_LIMITE = {
   HT_LIMITE_EMPLOYES: {
-    titre: "Collaborateurs illimités avec l'abonnement complet",
-    texte: `Pendant l'essai gratuit, vous pouvez gérer ${LIMITES_ESSAI.employes} collaborateurs. L'abonnement complet supprime cette limite.`,
+    titre: "Agrandissez votre équipe avec Premium",
+    texte: `L'essai gratuit permet ${LIMITES_ESSAI.employes} collaborateurs et la formule Essentiel ${LIMITES_ESSENTIEL.employes}. Avec Premium, il n'y a pas de limite.`,
   },
   HT_LIMITE_RDV: {
-    titre: "Rendez-vous illimités avec l'abonnement complet",
-    texte: `L'essai gratuit est limité à ${LIMITES_ESSAI.rdvParMois} rendez-vous par mois. L'abonnement complet supprime cette limite.`,
+    titre: "Rendez-vous illimités avec un abonnement",
+    texte: `L'essai gratuit est limité à ${LIMITES_ESSAI.rdvParMois} rendez-vous par mois. Essentiel et Premium suppriment cette limite.`,
   },
   HT_ACOMPTE_ABONNEMENT: {
-    titre: "L'acompte en ligne est réservé à l'abonnement complet",
+    titre: "L'acompte en ligne fait partie de Premium",
     texte:
-      "Demandez un acompte à la réservation pour limiter les rendez-vous non honorés. Cette fonctionnalité s'active avec l'abonnement complet.",
+      "Le client paie une partie à la réservation : vous limitez les rendez-vous manqués. Cette option s'active avec la formule Premium.",
   },
 } as const;
 
@@ -37,26 +39,34 @@ export function codeLimiteDe(message: unknown): CodeLimite | null {
 export type LigneComparatif = {
   libelle: string;
   essai: string | boolean;
-  complet: string | boolean;
+  essentiel: string | boolean;
+  premium: string | boolean;
 };
 
+/** Uniquement ce qui change d'une formule à l'autre, et que l'application applique vraiment. */
 export const COMPARATIF: LigneComparatif[] = [
-  { libelle: "Agenda jour et semaine", essai: true, complet: true },
-  { libelle: "Caisse et encaissements", essai: true, complet: true },
-  { libelle: "Fichier clients et historique", essai: true, complet: true },
-  { libelle: "Statistiques et export CSV", essai: true, complet: true },
-  { libelle: "Fiche publique et réservation en ligne", essai: true, complet: true },
-  {
-    libelle: "Collaborateurs",
-    essai: `${LIMITES_ESSAI.employes} maximum`,
-    complet: "Illimité",
-  },
   {
     libelle: "Rendez-vous par mois",
-    essai: `${LIMITES_ESSAI.rdvParMois} maximum`,
-    complet: "Illimité",
+    essai: `${LIMITES_ESSAI.rdvParMois}`,
+    essentiel: "Illimités",
+    premium: "Illimités",
   },
-  { libelle: "Acompte en ligne à la réservation", essai: false, complet: true },
-  { libelle: "Notifications et rappels", essai: true, complet: true },
-  { libelle: "Support par e-mail", essai: true, complet: true },
+  {
+    libelle: "Collaborateurs",
+    essai: `${LIMITES_ESSAI.employes}`,
+    essentiel: `${LIMITES_ESSENTIEL.employes}`,
+    premium: "Illimités",
+  },
+  { libelle: "Acompte payé à la réservation", essai: false, essentiel: false, premium: true },
+  { libelle: "Suivi mensuel détaillé", essai: true, essentiel: false, premium: true },
+];
+
+/** Présent dans toutes les formules, essai compris. */
+export const INCLUS_PARTOUT = [
+  "Page de réservation en ligne",
+  "Agenda jour et semaine",
+  "Caisse",
+  "Fichier clients",
+  "Chiffre d'affaires et export",
+  "Alertes à chaque réservation",
 ];
